@@ -1,0 +1,4 @@
+# Keep binary files byte-for-byte (line-ending conversion would corrupt the PDF)
+*.pdf binary
+*.webp binary
+*.png binary
