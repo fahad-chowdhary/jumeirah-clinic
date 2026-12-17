@@ -67,16 +67,8 @@ export const SERVICE_OPTIONS = [
 
 /** Branches, used by the form's location options and by the search box. */
 export const BRANCHES = [
-  {
-    value: "al-wasl",
-    name: "Al Wasl branch",
-    address: "Al Manara, Al Wasl Rd, Dubai, UAE",
-  },
-  {
-    value: "dubai-healthcare-city",
-    name: "Dubai Healthcare City branch",
-    address: "Al Razi Building 64, Block F, Dubai Healthcare City, Dubai, UAE",
-  },
+  { value: "al-wasl", name: "Al Wasl branch" },
+  { value: "dubai-healthcare-city", name: "Dubai Healthcare City branch" },
 ] as const;
 
 /** Footer Branches column, exactly as in Figma: a bold first line and a regular second line. */
@@ -185,7 +177,13 @@ export const SEARCH_INDEX: SearchItem[] = [
     keywords: s.title,
   })),
   ...ARTICLES.map((a) => ({ label: a.title, group: "Article", href: "#insights" })),
-  ...BRANCHES.map((b) => ({ label: b.name, group: "Location", href: "#contact", keywords: b.address })),
+  // Location results point at the footer Branches column; its Figma text is searchable too.
+  ...BRANCHES.map((b) => ({
+    label: b.name,
+    group: "Location",
+    href: "#contact",
+    keywords: FOOTER_BRANCH_LINES.map((l) => `${l.title} ${l.text}`).join(" "),
+  })),
   { label: "Book an appointment", group: "Page", href: "#appointment", keywords: "booking consultation visit" },
   { label: "Download brochure", group: "Page", href: CONTACT.brochureHref, keywords: "pdf brochure" },
 ];

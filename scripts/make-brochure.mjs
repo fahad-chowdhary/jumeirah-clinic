@@ -15,10 +15,15 @@ const lines = [
   ["F1", 12, 90, 500, "- Wellness"],
   ["F1", 12, 90, 482, "- Fibroid Clinic"],
   ["F2", 14, 72, 440, "Our branches"],
-  ["F1", 12, 90, 418, "Al Wasl branch: Al Manara, Al Wasl Rd, Dubai, UAE"],
-  ["F1", 12, 90, 400, "Dubai Healthcare City branch: Al Razi Building 64, Block F, Dubai Healthcare City"],
-  ["F2", 14, 72, 358, "Book a consultation"],
-  ["F1", 12, 90, 336, "Call 800-522823 or reply to our email."],
+  // Same lines as the footer Branches column in Figma
+  ["F2", 12, 90, 418, "Al Wasl branch"],
+  ["F1", 12, 90, 402, "Dubai Healthcare City branch"],
+  ["F2", 12, 90, 378, "Al Manara, Al Wasl Rd"],
+  ["F1", 12, 90, 362, "Al Razi Building 64, Block F,"],
+  ["F2", 12, 90, 338, "Dubai, UAE"],
+  ["F1", 12, 90, 322, "Dubai Healthcare City, Dubai, UAE"],
+  ["F2", 14, 72, 280, "Book a consultation"],
+  ["F1", 12, 90, 258, "Call 800-522823 or reply to our email."],
   ["F1", 9, 72, 80, "Dummy brochure created for a developer assessment. Not an official JAC document."],
 ];
 const content =
