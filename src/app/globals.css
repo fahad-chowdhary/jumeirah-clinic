@@ -1,26 +1,356 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens, taken from the Figma file (Development Task, frame "Mockup options").
+ * Two colours are deepened for WCAG AA contrast; the Figma originals are kept for
+ * decorative surfaces. See README > "Content and design refinements".
+ */
+@theme {
+  /* Brand colours */
+  --color-sand: #bba08b; /* Figma sand: decorative surfaces only */
+  --color-sand-deep: #8f6f56; /* buttons and sand text: 4.6:1 with white */
+  --color-sand-deeper: #7a5c45; /* hover / pressed */
+  --color-sand-soft: #d7cac1; /* how-we-care gradient start */
+  --color-blue: #4a7396; /* Figma #527ea2, deepened: 5.0:1 with white */
+  --color-blue-deep: #3d6383;
+  --color-cream: #f8f4eb;
+  --color-ivory: #fcfaf6;
+  --color-ink: #000000;
+  --color-error: #b42318;
+  --color-success: #2f6b4f;
+
+  /* Fonts: headings use Helvetica Neue where installed (macOS, iOS), else Helvetica or Arial */
+  --font-heading: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: var(--font-manrope), "Helvetica Neue", Arial, sans-serif;
+  --font-button: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Horizontal page gutter: 20 px on phones, growing to 86 px at 1440 px */
+  --gutter: clamp(1.25rem, 5.97vw - 0.25rem, 5.375rem);
+  --header-offset: 7rem;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  scroll-padding-top: var(--header-offset);
+  -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Visible, consistent focus ring for keyboard users */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.on-dark :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #fff;
+}
+
+@layer components {
+  /* Layout */
+  .container-x {
+    width: 100%;
+    max-width: calc(1268px + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section-y {
+    padding-block: clamp(4rem, 2.4rem + 6.4vw, 8.125rem);
+  }
+
+  /* Type scale: one set of steps used on every breakpoint (mobile -> 1440 px) */
+  .t-display {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: clamp(2.25rem, 1.55rem + 2.35vw, 3.4375rem); /* 36 -> 55 */
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+  }
+  .t-h2 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: clamp(1.875rem, 1.42rem + 1.55vw, 2.8125rem); /* 30 -> 45 */
+    line-height: 0.98;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .t-h3 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 1.33rem + 0.55vw, 1.75rem); /* 24 -> 28 */
+    line-height: 1;
+  }
+  .t-h4 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem); /* 20 -> 24 */
+    line-height: 1.05;
+  }
+  .t-eyebrow {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: clamp(0.9375rem, 0.88rem + 0.2vw, 1.125rem); /* 15 -> 18 */
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .t-body {
+    font-family: var(--font-body);
+    font-size: clamp(1rem, 0.96rem + 0.15vw, 1.125rem); /* 16 -> 18 */
+    line-height: 1.42;
+  }
+  .t-small {
+    font-family: var(--font-body);
+    font-size: clamp(0.9375rem, 0.92rem + 0.1vw, 1.0625rem); /* 15 -> 17 */
+    line-height: 1.38;
+  }
+  .t-label {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 1rem;
+    line-height: 1.375;
+  }
+
+  /* Buttons: Inter 600, pill shaped, at least 48 px tall on touch screens */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding-inline: 1.75rem;
+    border-radius: 9999px;
+    font-family: var(--font-button);
+    font-weight: 600;
+    font-size: clamp(1rem, 0.94rem + 0.2vw, 1.125rem);
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      box-shadow 200ms ease,
+      transform 200ms var(--ease-out-soft);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  @media (min-width: 1024px) {
+    .btn {
+      min-height: 3.4375rem; /* 55 px, as in Figma */
+    }
+  }
+  .btn-sand {
+    background: var(--color-sand-deep);
+    color: #fff;
+  }
+  .btn-sand:hover {
+    background: var(--color-sand-deeper);
+    box-shadow: 0 10px 24px -12px rgb(122 92 69 / 0.7);
+  }
+  .btn-white {
+    background: #fff;
+    color: #000;
+  }
+  .btn-white:hover {
+    background: var(--color-cream);
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.45);
+  }
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    font-family: var(--font-button);
+    font-weight: 600;
+    font-size: clamp(1rem, 0.94rem + 0.2vw, 1.125rem);
+  }
+  .link-arrow:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Arrow that slides on hover of its parent (.group) */
+  .arrow {
+    transition: transform 250ms var(--ease-out-soft);
+  }
+  .group:hover .arrow,
+  .group:focus-visible .arrow {
+    transform: translateX(4px);
+  }
+
+  /* Form fields */
+  .field {
+    width: 100%;
+    min-height: 2.9375rem; /* 47 px */
+    border-radius: 9999px;
+    background: var(--color-ivory);
+    border: 1px solid #ece6dc;
+    padding: 0.7rem 1rem;
+    font-family: var(--font-body);
+    font-size: 1rem; /* 16 px stops iOS zooming into the field */
+    color: #000;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
+  }
+  .field::placeholder {
+    color: rgb(0 0 0 / 0.5);
+  }
+  .field:hover {
+    border-color: #d9cfc2;
+  }
+  .field:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--color-blue);
+    box-shadow: 0 0 0 3px rgb(74 115 150 / 0.18);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-error);
+    background: #fffafa;
+  }
+}
+
+/* Open and close animations for Radix overlays (Radix waits for the exit animation) */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+.overlay-fade[data-state="open"] {
+  animation: fade-in 250ms ease-out;
+}
+.overlay-fade[data-state="closed"] {
+  animation: fade-out 200ms ease-in;
+}
+.sheet-slide[data-state="open"] {
+  animation: sheet-in 380ms var(--ease-out-soft);
+}
+.sheet-slide[data-state="closed"] {
+  animation: sheet-out 240ms ease-in;
+}
+.dropdown-pop[data-state="open"] {
+  animation: pop-in 180ms var(--ease-out-soft);
+}
+.dropdown-pop[data-state="closed"] {
+  animation: pop-out 120ms ease-in;
+}
+.modal-pop[data-state="open"] {
+  animation: modal-in 300ms var(--ease-out-soft);
+}
+.modal-pop[data-state="closed"] {
+  animation: modal-out 180ms ease-in;
+}
+
+/* Infinite chip marquee (How we care) */
+@keyframes marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.marquee-track {
+  animation: marquee-left 38s linear infinite;
+}
+.marquee-track[data-direction="right"] {
+  animation-name: marquee-right;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Without motion the chip rows become scrollable lists instead of moving */
+  .marquee-track {
+    animation: none !important;
+  }
+  .marquee {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .marquee [data-duplicate] {
+    display: none;
+  }
 }
