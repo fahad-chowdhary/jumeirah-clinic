@@ -89,7 +89,8 @@ export type ActivityType =
   | "reply_received"
   | "thank_you_sent"
   | "thank_you_failed"
-  | "email_interrupted";
+  | "email_interrupted"
+  | "manual_retry";
 
 export const Lead: Model<LeadDocument> = (models.Lead as Model<LeadDocument>) ?? model("Lead", leadSchema);
 

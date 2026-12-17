@@ -58,7 +58,7 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
       $inc: { submissions: 1 },
       $push: { activity: activity("duplicate_submission", `Form submitted again with the same ${matchedOn}`, now) },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!existing) throw new Error("Lead disappeared after a duplicate-key error");
 
@@ -90,7 +90,7 @@ export async function sendInitialEmail(leadId: Types.ObjectId | string): Promise
       $set: { "emails.initial.status": "sending", "emails.initial.lastAttemptAt": new Date() },
       $inc: { "emails.initial.attempts": 1 },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!claimed) return false; // already sent, or another request is sending it
 

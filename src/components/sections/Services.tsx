@@ -3,9 +3,13 @@ import { Arrow } from "@/components/ui/Arrow";
 import { Carousel } from "@/components/ui/Carousel";
 import { Reveal } from "@/components/ui/Reveal";
 import { ServiceLink } from "@/components/ui/ServiceLink";
-import { SERVICES } from "@/data/content";
+import type { ServiceSlug } from "@/data/content";
+import { getSection } from "@/server/content";
 
-export function Services() {
+/** Heading and cards are edited in the dashboard (Website content → Services). */
+export async function Services() {
+  const { eyebrow, heading, items } = await getSection("services");
+  const services = items.filter((item) => item.visible);
   return (
     <section
       id="services"
@@ -15,9 +19,9 @@ export function Services() {
       <div className="container-x">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <Reveal className="max-w-[34rem]">
-            <p className="t-eyebrow text-cream">Services</p>
+            <p className="t-eyebrow text-cream">{eyebrow}</p>
             <h2 id="services-title" className="t-h2 mt-3 text-white">
-              Comprehensive care for every stage of life
+              {heading}
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="sm:mb-3">
@@ -29,9 +33,9 @@ export function Services() {
 
         <Reveal delay={0.15} className="mt-10 lg:mt-[50px]">
           <Carousel label="Our services" slideClassName="w-[85%] sm:w-[367px]">
-            {SERVICES.map((service) => (
+            {services.map((service) => (
               <article
-                key={service.slug}
+                key={service.id}
                 className="group/card flex h-full flex-col gap-[13px] rounded-[10px] bg-cream p-[13px] text-black transition-transform duration-500 ease-out hover:-translate-y-1.5"
               >
                 <div className="relative aspect-[341/225] overflow-hidden rounded-[10px] bg-[#f5e0e0]">
@@ -45,10 +49,10 @@ export function Services() {
                 </div>
                 <div className="flex flex-1 flex-col items-center rounded-[10px] bg-white px-3 pb-[21px] pt-[22px] text-center">
                   <h3 className="t-h3">{service.title}</h3>
-                  <p className="t-small mt-[13px] max-w-[20.75rem] font-medium text-black/80">{service.description}</p>
+                  <p className="t-small mt-[13px] max-w-[20.75rem] font-medium text-black/80">{service.text}</p>
                   <div className="mt-auto pt-6">
                     <ServiceLink
-                    service={service.slug}
+                    service={service.slug as ServiceSlug}
                     className="btn btn-sand group w-[195px]"
                     aria-label={`View details and book: ${service.title}`}
                   >

@@ -3,9 +3,12 @@ import { Arrow } from "@/components/ui/Arrow";
 import { Carousel } from "@/components/ui/Carousel";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { SPECIALISTS } from "@/data/content";
+import { getSection } from "@/server/content";
 
-export function Specialists() {
+/** Heading and doctor cards are edited in the dashboard (Website content → Specialists). */
+export async function Specialists() {
+  const { eyebrow, heading, items } = await getSection("specialists");
+  const doctors = items.filter((item) => item.visible);
   return (
     <section id="specialists" aria-labelledby="specialists-title" className="section-y overflow-hidden pt-0">
       <div className="container-x">
@@ -13,8 +16,8 @@ export function Specialists() {
         <SectionHeading
           id="specialists-title"
           align="center"
-          eyebrow="Our specialists"
-          title="Experienced doctors, dedicated to you"
+          eyebrow={eyebrow}
+          title={heading}
         />
 
         <Reveal delay={0.1} className="mt-10 rounded-xl bg-blue px-4 pb-8 pt-4 sm:px-[34px] sm:pt-[34px] lg:mt-10 lg:px-[42px] lg:pb-[35px]">
@@ -24,15 +27,15 @@ export function Specialists() {
             hideControlsWhenStatic
             controlsClassName="justify-center"
           >
-            {SPECIALISTS.map((doctor) => (
+            {doctors.map((doctor) => (
               <article
-                key={doctor.name}
+                key={doctor.id}
                 className="group/card h-full rounded-md bg-white p-[9px] pb-5 text-black transition-transform duration-500 ease-out hover:-translate-y-1.5"
               >
                 <div className="relative aspect-[366/305] overflow-hidden rounded-[10px] bg-[#e9ddd2]">
                   <Image
                     src={doctor.image}
-                    alt={`Portrait of ${doctor.name}`}
+                    alt={`Portrait of ${doctor.title}`}
                     fill
                     sizes="(min-width: 1024px) 366px, (min-width: 640px) 45vw, 80vw"
                     className="object-cover object-[50%_25%] transition-transform duration-700 ease-out group-hover/card:scale-[1.05]"
@@ -47,8 +50,8 @@ export function Specialists() {
                     Book an Appointment <Arrow />
                   </a>
                 </div>
-                <h3 className="t-h4 mt-[30px]">{doctor.name}</h3>
-                <p className="t-body mt-2 text-black/70">{doctor.title}</p>
+                <h3 className="t-h4 mt-[30px]">{doctor.title}</h3>
+                <p className="t-body mt-2 text-black/70">{doctor.text}</p>
               </article>
             ))}
           </Carousel>

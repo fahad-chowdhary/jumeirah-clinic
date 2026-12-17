@@ -1,0 +1,28 @@
+import "server-only";
+import { model, models, type Model, Schema } from "mongoose";
+
+/**
+ * Global options edited from the dashboard (Settings page). A single document, _id "global".
+ * Values here replace environment variables so an admin can change them without a redeploy.
+ * Every change is kept in `history` (the latest 50) with who made it and when.
+ */
+export type SettingsDoc = {
+  _id: string;
+  followUpDelayMinutes: number;
+  updatedBy?: string;
+  updatedAt?: Date;
+  history: { field: string; from: unknown; to: unknown; by: string; at: Date }[];
+};
+
+const settingsSchema = new Schema<SettingsDoc>(
+  {
+    _id: { type: String },
+    followUpDelayMinutes: { type: Number, min: 1, max: 1440 },
+    updatedBy: String,
+    updatedAt: Date,
+    history: [{ _id: false, field: String, from: Schema.Types.Mixed, to: Schema.Types.Mixed, by: String, at: Date }],
+  },
+  { versionKey: false },
+);
+
+export const Settings: Model<SettingsDoc> = (models.Settings as Model<SettingsDoc>) ?? model("Settings", settingsSchema);

@@ -13,9 +13,14 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-type LayoutOptions = { appUrl: string; preheader: string; body: string };
+type LayoutOptions = { appUrl: string; preheader: string; body: string; footerNote?: string };
 
-function layout({ appUrl, preheader, body }: LayoutOptions): string {
+function layout({
+  appUrl,
+  preheader,
+  body,
+  footerNote = "You are receiving this because you requested an appointment on our website.",
+}: LayoutOptions): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jumeirah American Clinic</title></head>
@@ -30,7 +35,7 @@ function layout({ appUrl, preheader, body }: LayoutOptions): string {
 <tr><td style="padding:16px 32px 32px;font-size:16px;line-height:1.6;">${body}</td></tr>
 <tr><td style="background:${BLUE};padding:20px 32px;color:#ffffff;font-size:13px;line-height:1.6;">
 Jumeirah American Clinic · Dubai, UAE · Call <a href="tel:800522823" style="color:#ffffff;white-space:nowrap;">800-522823</a><br>
-You are receiving this because you requested an appointment on our website.
+${footerNote}
 </td></tr>
 </table>
 </td></tr>
@@ -152,5 +157,61 @@ within one working day to help with your appointment.</p>
     "Jumeirah American Clinic, Dubai, UAE.",
   ].join("\n");
 
+  return { subject, html, text };
+}
+
+export type PasswordResetEmailData = { appUrl: string; name: string; resetUrl: string; minutes: number };
+
+/** Staff password reset. The link works once and expires after `minutes`. */
+export function passwordResetEmail({ appUrl, name, resetUrl, minutes }: PasswordResetEmailData) {
+  const subject = "Reset your JAC dashboard password";
+  const html = layout({
+    appUrl,
+    preheader: `Use this link within ${minutes} minutes to choose a new password.`,
+    footerNote: "You are receiving this because a password reset was requested for your JAC dashboard account.",
+    body: `
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Reset your password</h1>
+<p style="margin:0 0 16px;">Hi ${escapeHtml(name)}, we received a request to reset the password for your lead dashboard account.</p>
+${button(resetUrl, "Choose a new password")}
+<p style="margin:0 0 12px;color:#555555;">This link works once and expires in <strong>${minutes} minutes</strong>.</p>
+<p style="margin:0;color:#555555;">If you did not ask for this, you can ignore this email. Your password stays the same.</p>`,
+  });
+  const text = [
+    "Reset your password",
+    "",
+    `Hi ${name}, we received a request to reset the password for your lead dashboard account.`,
+    "",
+    `Choose a new password: ${resetUrl}`,
+    "",
+    `This link works once and expires in ${minutes} minutes. If you did not ask for this, ignore this email.`,
+  ].join("\n");
+  return { subject, html, text };
+}
+
+export type InviteEmailData = { appUrl: string; name: string; invitedBy: string; setupUrl: string; hours: number };
+
+/** Team invite: the new member opens the link and chooses their own password. */
+export function inviteEmail({ appUrl, name, invitedBy, setupUrl, hours }: InviteEmailData) {
+  const subject = "You've been invited to the JAC lead dashboard";
+  const html = layout({
+    appUrl,
+    preheader: `${invitedBy} invited you. Set your password within ${hours} hours.`,
+    footerNote: "You are receiving this because a JAC dashboard admin invited this email address.",
+    body: `
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Welcome, ${escapeHtml(name)}</h1>
+<p style="margin:0 0 16px;">${escapeHtml(invitedBy)} has invited you to the Jumeirah American Clinic lead dashboard,
+where the care team follows up on appointment requests.</p>
+${button(setupUrl, "Set your password")}
+<p style="margin:0;color:#555555;">This link works once and expires in <strong>${hours} hours</strong>. If you were not expecting it, you can ignore this email.</p>`,
+  });
+  const text = [
+    `Welcome, ${name}`,
+    "",
+    `${invitedBy} has invited you to the Jumeirah American Clinic lead dashboard.`,
+    "",
+    `Set your password: ${setupUrl}`,
+    "",
+    `This link works once and expires in ${hours} hours.`,
+  ].join("\n");
   return { subject, html, text };
 }

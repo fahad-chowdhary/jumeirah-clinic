@@ -1,12 +1,24 @@
 import { z } from "zod";
 import { leadSchema } from "@/lib/validation";
+import { clientKey, rateLimit, tooManyRequests } from "@/server/rateLimit";
 import { submitLead } from "@/server/services/leads";
 
 /**
  * POST /api/leads: the appointment form posts here.
  * Validates with the same schema as the form, saves the lead and sends the brochure email.
+ * Rate limited: 3 requests per minute from the same visitor, checked before anything else.
  */
+const LEAD_RATE_LIMIT = { limit: 3, windowSeconds: 60 };
+
 export async function POST(request: Request) {
+  const limited = await rateLimit({ key: clientKey(request, "leads"), ...LEAD_RATE_LIMIT });
+  if (!limited.ok) {
+    return tooManyRequests(
+      limited,
+      `You've sent several requests in a short time. Please wait ${limited.retryAfterSeconds} seconds and try again, or call us on 800-522823.`,
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

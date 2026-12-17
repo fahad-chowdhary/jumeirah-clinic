@@ -64,7 +64,7 @@ export async function handleReply(email: InboundEmail): Promise<ReplyOutcome> {
       $inc: { replies: 1 },
       $push: { activity: activity("reply_received", `Reply received: "${email.subject.slice(0, 120)}"`, email.receivedAt) },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!first) {
@@ -108,7 +108,7 @@ export async function sendThankYou(leadId: string): Promise<boolean> {
       $set: { "emails.thankYou.status": "sending", "emails.thankYou.lastAttemptAt": new Date() },
       $inc: { "emails.thankYou.attempts": 1 },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!claimed) return false;
 

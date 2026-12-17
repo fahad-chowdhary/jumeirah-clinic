@@ -13,7 +13,6 @@ const schema = z.object({
   INBOUND_DOMAIN: z.string().min(3).optional(),
   /** Public site URL used in email links. On Vercel the production URL is used automatically. */
   APP_URL: z.url().optional(),
-  FOLLOW_UP_DELAY_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
   QSTASH_URL: z.url().default("https://qstash.upstash.io"),
   QSTASH_TOKEN: z.string().min(10),
   QSTASH_CURRENT_SIGNING_KEY: z.string().min(10),
@@ -22,6 +21,8 @@ const schema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
   /** Optional: lets the sweep job be run by hand with "Authorization: Bearer <secret>". */
   CRON_SECRET: z.string().min(16).optional(),
+  /** Vercel Blob store token (vercel_blob_rw_...). Until set, image uploads are turned off. */
+  BLOB_READ_WRITE_TOKEN: z.string().startsWith("vercel_blob_rw_", "must be a Vercel Blob read-write token").optional(),
 });
 
 type Env = z.infer<typeof schema>;

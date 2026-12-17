@@ -4,8 +4,9 @@ import { SERVICE_OPTIONS } from "@/data/content";
 import { connectDb } from "../db";
 import { sendEmail } from "../email/send";
 import { followUpEmail } from "../email/templates";
-import { appUrl, env } from "../env";
+import { appUrl } from "../env";
 import { activity, Lead } from "../models/Lead";
+import { getSettings } from "../settings";
 import { cancelScheduledMessage, scheduleFollowUpMessage } from "../qstash";
 import { firstNameOf, labelOf, replyAddress } from "./shared";
 
@@ -20,13 +21,16 @@ export const MAX_FOLLOW_UP_ATTEMPTS = 3;
  */
 export async function scheduleFollowUp(leadId: Types.ObjectId | string, sentAt: Date): Promise<void> {
   await connectDb();
-  const dueAt = new Date(sentAt.getTime() + env().FOLLOW_UP_DELAY_MINUTES * 60_000);
+  // Read when the brochure is sent: a later change in Settings applies to new leads only, so a
+  // lead that is already waiting keeps the time it was given.
+  const { followUpDelayMinutes } = await getSettings();
+  const dueAt = new Date(sentAt.getTime() + followUpDelayMinutes * 60_000);
 
   // Only plan it once, and never after a reply has already arrived.
   const planned = await Lead.findOneAndUpdate(
     { _id: leadId, "followUp.status": "not_scheduled", "reply.receivedAt": null },
     { $set: { "followUp.status": "pending", "followUp.dueAt": dueAt } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!planned) return;
 
@@ -36,7 +40,7 @@ export async function scheduleFollowUp(leadId: Types.ObjectId | string, sentAt: 
       { _id: planned._id },
       {
         $set: { "followUp.scheduleId": messageId },
-        $push: { activity: activity("follow_up_scheduled", `Follow-up due at ${dueAt.toISOString()}`) },
+        $push: { activity: activity("follow_up_scheduled", `Follow-up due in ${followUpDelayMinutes} minutes unless the lead replies`) },
       },
     );
   } catch (error) {
@@ -82,7 +86,7 @@ export async function sendFollowUp(leadId: Types.ObjectId | string, now = new Da
       $set: { "followUp.status": "sending", "followUp.lastAttemptAt": now },
       $inc: { "followUp.attempts": 1 },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!claimed) {
@@ -146,7 +150,7 @@ export async function cancelFollowUp(leadId: Types.ObjectId | string, reason: st
       $set: { "followUp.status": "cancelled" },
       $push: { activity: activity("follow_up_cancelled", reason) },
     },
-    { new: false },
+    { returnDocument: "before" },
   );
   if (!lead) return false;
 
