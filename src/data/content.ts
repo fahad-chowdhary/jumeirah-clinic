@@ -65,10 +65,7 @@ export const SERVICE_OPTIONS = [
   { value: "other", label: "Something else" },
 ] as const;
 
-/**
- * refined: in Figma the Branches column mixes the two branches' address lines.
- * Here each branch keeps its own address.
- */
+/** Branches, used by the form's location options and by the search box. */
 export const BRANCHES = [
   {
     value: "al-wasl",
@@ -80,6 +77,13 @@ export const BRANCHES = [
     name: "Dubai Healthcare City branch",
     address: "Al Razi Building 64, Block F, Dubai Healthcare City, Dubai, UAE",
   },
+] as const;
+
+/** Footer Branches column, exactly as in Figma: a bold first line and a regular second line. */
+export const FOOTER_BRANCH_LINES = [
+  { title: "Al Wasl branch", text: "Dubai Healthcare City branch" },
+  { title: "Al Manara, Al Wasl Rd", text: "Al Razi Building 64, Block F," },
+  { title: "Dubai, UAE", text: "Dubai Healthcare City, Dubai, UAE" },
 ] as const;
 
 export const LOCATION_OPTIONS = [

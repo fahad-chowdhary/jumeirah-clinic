@@ -69,12 +69,11 @@ Changes I made to the Figma content and styling, as the brief asks:
 1. **Specialists heading.** Figma repeats "HOW WE CARE / Care that's centered around you". Replaced with **"OUR SPECIALISTS / Experienced doctors, dedicated to you"**.
 2. **Articles heading.** Same placeholder. Replaced with **"HEALTH INSIGHTS / Expert advice for healthier living"**. Its intro paragraph, which repeated the Welcome text, was rewritten to describe the articles.
 3. **Copyright line.** "Copyright 2025. Jumeriah American Clinic" is now "© 2026 Jumeirah American Clinic. All rights reserved." The spelling is corrected and the year updates automatically.
-4. **Branch addresses.** The Figma Branches column mixes the two branches' address lines. Each branch now shows its own address: Al Wasl (Al Manara, Al Wasl Rd) and Dubai Healthcare City (Al Razi Building 64, Block F).
-5. **Consistent labels.** "Fibroid" became "Fibroid Clinic", matching the footer. "Obstetrics and Gynecology" became "Obstetrics & Gynecology", matching the other specialist cards.
-6. **Colour contrast (WCAG AA).** White text on the Figma sand `#BBA08B` measures 2.47:1. Buttons and sand-coloured text use a deeper sand, `#8F6F56` (4.6:1). The Figma blue `#527EA2` becomes `#4A7396` (5.0:1 with white). The original sand is still used for decorative surfaces. Both values are single tokens in `globals.css`.
-7. **Headings font.** Figma uses Helvetica Neue, which cannot be bundled with the site under its licence. Headings use the system's Helvetica Neue where installed (macOS, iOS), then fall back to Helvetica or Arial. Manrope (body text) and Inter (buttons) are loaded with `next/font`.
-8. **Type scale.** Eyebrow labels, headings, body text, buttons and form labels each have one step that scales smoothly from phone to desktop (classes `t-display`, `t-h2`, `t-h3`, `t-h4`, `t-eyebrow`, `t-body`, `t-small`, `t-label`, `btn`).
-9. **Form fields.** Email address and a consent checkbox were added, as the brief requires.
+4. **Consistent labels.** "Fibroid" became "Fibroid Clinic", matching the footer. "Obstetrics and Gynecology" became "Obstetrics & Gynecology", matching the other specialist cards.
+5. **Colour contrast (WCAG AA).** White text on the Figma sand `#BBA08B` measures 2.47:1. Buttons and sand-coloured text use a deeper sand, `#8F6F56` (4.6:1). The Figma blue `#527EA2` becomes `#4A7396` (5.0:1 with white). The original sand is still used for decorative surfaces. Both values are single tokens in `globals.css`.
+6. **Headings font.** Figma uses Helvetica Neue, which cannot be bundled with the site under its licence. Headings use the system's Helvetica Neue where installed (macOS, iOS), then fall back to Helvetica or Arial. Manrope (body text) and Inter (buttons) are loaded with `next/font`.
+7. **Type scale.** Eyebrow labels, headings, body text, buttons and form labels each have one step that scales smoothly from phone to desktop (classes `t-display`, `t-h2`, `t-h3`, `t-h4`, `t-eyebrow`, `t-body`, `t-small`, `t-label`, `btn`).
+8. **Form fields.** Email address and a consent checkbox were added, as the brief requires.
 
 ## Placeholders and mocks
 

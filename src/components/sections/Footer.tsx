@@ -2,7 +2,7 @@ import { Download, Phone } from "lucide-react";
 import { cacheLife } from "next/cache";
 import Image from "next/image";
 import { ServiceLink } from "@/components/ui/ServiceLink";
-import { BRANCHES, CONTACT, SERVICES } from "@/data/content";
+import { CONTACT, FOOTER_BRANCH_LINES, SERVICES } from "@/data/content";
 import { SubscribeForm } from "./SubscribeForm";
 
 const QUICK_LINKS = [
@@ -87,12 +87,11 @@ export async function Footer() {
 
             <div className="col-span-2 sm:col-span-1">
               <h2 className={heading}>Branches</h2>
-              {/* refined: Figma interleaves the two branches' address lines; each branch now keeps its own */}
-              <ul className="mt-5 grid gap-4 lg:mt-[29px]">
-                {BRANCHES.map((b) => (
-                  <li key={b.value} className="font-body text-[1.0625rem] leading-snug lg:text-lg">
-                    <p className="font-semibold">{b.name}</p>
-                    <address className="not-italic">{b.address}</address>
+              <ul className="mt-5 grid gap-3 lg:mt-[29px]">
+                {FOOTER_BRANCH_LINES.map((line) => (
+                  <li key={line.title} className="font-body text-[1.0625rem] leading-snug lg:text-lg">
+                    <p className="font-semibold">{line.title}</p>
+                    <p>{line.text}</p>
                   </li>
                 ))}
               </ul>
