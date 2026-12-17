@@ -11,7 +11,9 @@ Landing page for Jumeirah American Clinic (JAC), built from the Figma desktop de
 | Landing page, all nine Figma sections | Done |
 | Interactions, motion, mobile and tablet layouts | Done |
 | Appointment form: browser and server validation | Done |
-| Saving leads, brochure email, reply webhook, 30-minute follow-up | **Next step, not connected yet.** `POST /api/leads` currently validates and replies; it does not store or email anything |
+| Saving leads (MongoDB Atlas) with duplicate protection | Done |
+| Brochure email on submit (Resend, verified domain) | Done |
+| Reply webhook, thank-you email, 30-minute follow-up | Next step |
 | Admin dashboard | Not started |
 
 ## Run it locally

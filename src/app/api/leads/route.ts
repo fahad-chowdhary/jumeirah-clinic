@@ -1,12 +1,10 @@
 import { z } from "zod";
 import { leadSchema } from "@/lib/validation";
+import { submitLead } from "@/server/services/leads";
 
 /**
  * POST /api/leads: the appointment form posts here.
- *
- * Current stage: validates the request with the same schema as the form and returns the result.
- * NOT YET CONNECTED: saving the lead (MongoDB), the brochure email (Resend) and the 30-minute
- * follow-up (QStash) are the next build step. See README > "Status".
+ * Validates with the same schema as the form, saves the lead and sends the brochure email.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -24,10 +22,22 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please check the highlighted fields.", fieldErrors }, { status: 422 });
   }
 
+  try {
+    await submitLead(parsed.data);
+  } catch (error) {
+    console.error("[api/leads] Could not save lead:", error instanceof Error ? error.message : error);
+    return Response.json(
+      { message: "Sorry, we could not send your request. Please try again or call us on 800-522823." },
+      { status: 503 },
+    );
+  }
+
+  // New and repeat submissions get the same answer, so the form never reveals whether an
+  // email address already has a request on file (it is health-related information).
   const firstName = parsed.data.fullName.split(" ")[0];
   return Response.json(
     {
-      message: `Thank you, ${firstName}. We have received your request and our team will contact you shortly.`,
+      message: `Thank you, ${firstName}. We have received your request and emailed you our brochure. Our team will contact you shortly.`,
     },
     { status: 201 },
   );
