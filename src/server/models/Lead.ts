@@ -29,7 +29,8 @@ const leadSchema = new Schema(
     fullName: { type: String, required: true },
     /** Lower-cased. The unique index is what makes duplicate submissions impossible. */
     email: { type: String, required: true, unique: true },
-    phone: { type: String, required: true }, // UAE number without +971
+    /** UAE number without +971. Also unique: the same mobile number cannot open a second lead. */
+    phone: { type: String, required: true, unique: true },
     service: { type: String, required: true },
     location: { type: String, required: true },
     message: { type: String, default: "" },
@@ -54,12 +55,15 @@ const leadSchema = new Schema(
       dueAt: Date,
       scheduleId: String, // QStash message id
       attempts: { type: Number, default: 0 },
+      lastAttemptAt: Date,
       sentAt: Date,
       providerId: String,
       lastError: String,
     },
 
-    reply: { receivedAt: Date, from: String, subject: String },
+    /** The first reply. Later replies are only noted in the activity history. */
+    reply: { receivedAt: Date, from: String, subject: String, providerId: String },
+    replies: { type: Number, default: 0 },
 
     activity: { type: [activitySchema], default: [] },
   },
@@ -77,7 +81,15 @@ export type ActivityType =
   | "duplicate_submission"
   | "initial_email_sent"
   | "initial_email_failed"
-  | "follow_up_scheduled";
+  | "follow_up_scheduled"
+  | "follow_up_schedule_failed"
+  | "follow_up_sent"
+  | "follow_up_failed"
+  | "follow_up_cancelled"
+  | "reply_received"
+  | "thank_you_sent"
+  | "thank_you_failed"
+  | "email_interrupted";
 
 export const Lead: Model<LeadDocument> = (models.Lead as Model<LeadDocument>) ?? model("Lead", leadSchema);
 

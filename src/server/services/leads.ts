@@ -6,27 +6,23 @@ import type { LeadInput } from "@/lib/validation";
 import { connectDb, isDuplicateKeyError } from "../db";
 import { initialEmail } from "../email/templates";
 import { sendEmail } from "../email/send";
-import { appUrl, env } from "../env";
+import { appUrl } from "../env";
 import { activity, Lead } from "../models/Lead";
+import { scheduleFollowUp } from "./followUp";
+import { firstNameOf, labelOf, replyAddress } from "./shared";
 
-export type SubmitResult = { leadId: string; duplicate: boolean };
+export type SubmitResult = { leadId: string; firstName: string; duplicate: boolean };
 
-const labelOf = (options: readonly { value: string; label: string }[], value: string) =>
-  options.find((o) => o.value === value)?.label ?? value;
-
-/** Reply-To address that identifies the lead, e.g. reply-3f9a…@xxxx.resend.app. */
-export function replyAddress(replyToken: string): string | undefined {
-  const domain = env().INBOUND_DOMAIN;
-  return domain ? `reply-${replyToken}@${domain}` : undefined;
-}
 
 /**
  * Saves a form submission.
  *
- * Duplicates: the unique index on email means a person can only ever have one lead. A repeat
- * submission (a double click, or the form sent again later) is counted on the existing lead and
- * does not send the brochure again. Two submissions racing each other are handled the same way:
- * the second insert hits the unique index and is treated as a repeat.
+ * Duplicates: email and phone each have a unique index, so a person can only ever have one lead.
+ * A repeat submission with the same email or the same mobile number (a double click, a second tab,
+ * or the form sent again later) is counted on the existing lead and does not send the brochure
+ * again. Two submissions racing each other are handled the same way: the second insert hits a
+ * unique index and is treated as a repeat. The database decides, so there is no gap between a
+ * "check" and a "save" for a second request to slip through.
  */
 export async function submitLead(input: LeadInput): Promise<SubmitResult> {
   await connectDb();
@@ -45,16 +41,22 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
       activity: [activity("lead_created", `Form submitted: ${labelOf(SERVICE_OPTIONS, input.service)}`, now)],
     });
     await sendInitialEmail(lead._id);
-    return { leadId: lead._id.toString(), duplicate: false };
+    return { leadId: lead._id.toString(), firstName: firstNameOf(lead.fullName), duplicate: false };
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
   }
 
+  const match = await Lead.findOne({ $or: [{ email: input.email }, { phone: input.phone }] }, { email: 1, phone: 1 });
+  if (!match) throw new Error("Lead disappeared after a duplicate-key error");
+  const matchedOn = [match.email === input.email && "email", match.phone === input.phone && "mobile number"]
+    .filter(Boolean)
+    .join(" and ");
+
   const existing = await Lead.findOneAndUpdate(
-    { email: input.email },
+    { _id: match._id },
     {
       $inc: { submissions: 1 },
-      $push: { activity: activity("duplicate_submission", "Form submitted again with the same email", now) },
+      $push: { activity: activity("duplicate_submission", `Form submitted again with the same ${matchedOn}`, now) },
     },
     { new: true },
   );
@@ -65,7 +67,8 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
   if (initialStatus === "failed" || initialStatus === "pending") {
     await sendInitialEmail(existing._id);
   }
-  return { leadId: existing._id.toString(), duplicate: true };
+  // Greet them with the name already on file, not whatever they typed this time.
+  return { leadId: existing._id.toString(), firstName: firstNameOf(existing.fullName), duplicate: true };
 }
 
 /**
@@ -73,7 +76,9 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
  *
  * The lead is first "claimed" with one atomic update that only matches while the email is still
  * pending (or failed, for a retry). Of two requests arriving together, only one can win the claim,
- * so only one sends. Resend's idempotency key adds a second guard if a request is repeated.
+ * so only one sends. Resend's idempotency key (one per lead and email type) adds a second guard:
+ * if a send succeeded but the result was never saved, retrying returns the first result instead
+ * of sending a second copy.
  *
  * Returns true when the email was sent by this call.
  */
@@ -89,10 +94,9 @@ export async function sendInitialEmail(leadId: Types.ObjectId | string): Promise
   );
   if (!claimed) return false; // already sent, or another request is sending it
 
-  const firstName = claimed.fullName.split(" ")[0];
   const email = initialEmail({
     appUrl: appUrl(),
-    firstName,
+    firstName: firstNameOf(claimed.fullName),
     serviceLabel: labelOf(SERVICE_OPTIONS, claimed.service),
     locationLabel: labelOf(LOCATION_OPTIONS, claimed.location),
   });
@@ -102,7 +106,7 @@ export async function sendInitialEmail(leadId: Types.ObjectId | string): Promise
       to: claimed.email,
       ...email,
       replyTo: replyAddress(claimed.replyToken),
-      idempotencyKey: `lead-${claimed._id}-initial-${claimed.emails?.initial?.attempts ?? 1}`,
+      idempotencyKey: `lead-${claimed._id}-initial`,
       tags: [{ name: "type", value: "initial" }],
     });
     const sentAt = new Date();
@@ -118,6 +122,8 @@ export async function sendInitialEmail(leadId: Types.ObjectId | string): Promise
         $push: { activity: activity("initial_email_sent", "Brochure email sent", sentAt) },
       },
     );
+    // The follow-up clock starts when the brochure email has actually gone out.
+    await scheduleFollowUp(claimed._id, sentAt);
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

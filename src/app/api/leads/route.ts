@@ -22,8 +22,9 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please check the highlighted fields.", fieldErrors }, { status: 422 });
   }
 
+  let result;
   try {
-    await submitLead(parsed.data);
+    result = await submitLead(parsed.data);
   } catch (error) {
     console.error("[api/leads] Could not save lead:", error instanceof Error ? error.message : error);
     return Response.json(
@@ -32,12 +33,21 @@ export async function POST(request: Request) {
     );
   }
 
-  // New and repeat submissions get the same answer, so the form never reveals whether an
-  // email address already has a request on file (it is health-related information).
-  const firstName = parsed.data.fullName.split(" ")[0];
+  if (result.duplicate) {
+    // Not an error: the request is already on file. The form shows this as a friendly notice.
+    return Response.json(
+      {
+        duplicate: true,
+        message: `Thank you, ${result.firstName}. We already have your appointment request on file, and our care team will be in touch with you shortly. If you need to change any details, please call us on 800-522823.`,
+      },
+      { status: 200 },
+    );
+  }
+
   return Response.json(
     {
-      message: `Thank you, ${firstName}. We have received your request and emailed you our brochure. Our team will contact you shortly.`,
+      duplicate: false,
+      message: `Thank you, ${result.firstName}. We have received your request and emailed you our brochure. Our team will contact you shortly.`,
     },
     { status: 201 },
   );

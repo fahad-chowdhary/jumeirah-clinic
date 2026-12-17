@@ -7,7 +7,7 @@ import { env } from "../env";
  * changing this file and nothing else.
  */
 let client: Resend | undefined;
-const resend = () => (client ??= new Resend(env().RESEND_API_KEY));
+export const resend = () => (client ??= new Resend(env().RESEND_API_KEY));
 
 export class EmailSendError extends Error {}
 
@@ -17,7 +17,11 @@ export type OutgoingEmail = {
   html: string;
   text: string;
   replyTo?: string;
-  /** Same key = same email. If a request is retried, Resend returns the first result instead of sending again. */
+  /**
+   * Same key = same email. If the same email is requested again within 24 hours (a retry after a
+   * timeout, or a crash before the result was saved), Resend returns the first result instead of
+   * sending a second copy.
+   */
   idempotencyKey: string;
   tags?: { name: string; value: string }[];
 };

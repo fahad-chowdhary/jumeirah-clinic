@@ -88,3 +88,69 @@ ${button(consultationUrl, "Book a Consultation →")}
 
   return { subject, html, text };
 }
+
+export type FollowUpEmailData = { appUrl: string; firstName: string; serviceLabel: string };
+
+/** Sent 30 minutes after the brochure email if the person has not replied. */
+export function followUpEmail({ appUrl, firstName, serviceLabel }: FollowUpEmailData) {
+  const consultationUrl = `${appUrl}/coming-soon?page=consultation`;
+  const name = escapeHtml(firstName);
+  const subject = "Can we help you book your visit?";
+
+  const html = layout({
+    appUrl,
+    preheader: "Our care team is ready to help you choose a time that suits you.",
+    body: `
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Hi ${name}, can we help?</h1>
+<p style="margin:0 0 16px;">We sent you our brochure a little earlier about <strong>${escapeHtml(serviceLabel)}</strong>.
+If you have any questions, or would like us to suggest a time for your consultation, we would be happy to help.</p>
+${button(consultationUrl, "Book a Consultation →")}
+<p style="margin:0;color:#555555;"><strong>Simply reply to this email</strong> with a good time to reach you, or call us on
+<a href="tel:800522823" style="color:${BLUE};white-space:nowrap;">800-522823</a>.</p>`,
+  });
+
+  const text = [
+    `Hi ${firstName}, can we help?`,
+    "",
+    `We sent you our brochure a little earlier about ${serviceLabel}. If you have any questions, or would like us to suggest a time for your consultation, we would be happy to help.`,
+    "",
+    `Book a consultation: ${consultationUrl}`,
+    "",
+    "Simply reply to this email with a good time to reach you, or call us on 800-522823.",
+    "",
+    "Jumeirah American Clinic, Dubai, UAE.",
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+export type ThankYouEmailData = { appUrl: string; firstName: string };
+
+/** Sent once, when the first reply from the person arrives. */
+export function thankYouEmail({ appUrl, firstName }: ThankYouEmailData) {
+  const name = escapeHtml(firstName);
+  const subject = "Thank you for your reply";
+
+  const html = layout({
+    appUrl,
+    preheader: "We have your message. A member of our care team will be in touch shortly.",
+    body: `
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Thank you, ${name}.</h1>
+<p style="margin:0 0 16px;">We have received your reply and passed it to our care team. A coordinator will get back to you
+within one working day to help with your appointment.</p>
+<p style="margin:0;color:#555555;">If your question is urgent, please call us on
+<a href="tel:800522823" style="color:${BLUE};white-space:nowrap;">800-522823</a>.</p>`,
+  });
+
+  const text = [
+    `Thank you, ${firstName}.`,
+    "",
+    "We have received your reply and passed it to our care team. A coordinator will get back to you within one working day to help with your appointment.",
+    "",
+    "If your question is urgent, please call us on 800-522823.",
+    "",
+    "Jumeirah American Clinic, Dubai, UAE.",
+  ].join("\n");
+
+  return { subject, html, text };
+}

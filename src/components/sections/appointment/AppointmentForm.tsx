@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, Info, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, type FieldError } from "react-hook-form";
 import { Arrow } from "@/components/ui/Arrow";
@@ -9,7 +9,10 @@ import { LOCATION_OPTIONS, SERVICE_OPTIONS } from "@/data/content";
 import { SELECT_SERVICE_EVENT } from "@/lib/serviceEvents";
 import { leadSchema, type LeadFormValues, type LeadInput } from "@/lib/validation";
 
-type Status = { state: "idle" } | { state: "success"; message: string } | { state: "error"; message: string };
+type Status =
+  | { state: "idle" }
+  | { state: "success"; message: string; duplicate: boolean }
+  | { state: "error"; message: string };
 
 const EMPTY: LeadFormValues = {
   fullName: "",
@@ -76,6 +79,7 @@ export function AppointmentForm() {
       });
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
+        duplicate?: boolean;
         fieldErrors?: Partial<Record<keyof LeadFormValues, string[]>>;
       };
 
@@ -91,6 +95,7 @@ export function AppointmentForm() {
 
       setStatus({
         state: "success",
+        duplicate: data.duplicate === true,
         message: data.message ?? "Thank you. Your request has been received and our team will contact you shortly.",
       });
       reset(EMPTY);
@@ -112,8 +117,14 @@ export function AppointmentForm() {
         role="status"
         className="flex min-h-[24rem] flex-col items-center justify-center text-center outline-none"
       >
-        <CircleCheck aria-hidden="true" className="size-14 text-success" strokeWidth={1.5} />
-        <h3 className="mt-5 font-heading text-[1.75rem] font-bold leading-tight">Request received</h3>
+        {status.duplicate ? (
+          <Info aria-hidden="true" className="size-14 text-blue" strokeWidth={1.5} />
+        ) : (
+          <CircleCheck aria-hidden="true" className="size-14 text-success" strokeWidth={1.5} />
+        )}
+        <h3 className="mt-5 font-heading text-[1.75rem] font-bold leading-tight">
+          {status.duplicate ? "Request already received" : "Request received"}
+        </h3>
         <p className="t-body mt-3 max-w-[26rem] text-black/80">{status.message}</p>
         <button
           type="button"
