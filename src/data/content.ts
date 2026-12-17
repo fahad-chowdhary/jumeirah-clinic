@@ -14,7 +14,12 @@ export const CONTACT = {
 export const WELCOME_VIDEO_SRC =
   "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
-export type ServiceSlug = "womens-health" | "mens-health" | "general-medicine" | "wellness" | "fibroid";
+export type ServiceSlug =
+  | "womens-health"
+  | "mens-health"
+  | "general-medicine"
+  | "wellness"
+  | "fibroid";
 
 export const SERVICES: {
   slug: ServiceSlug;
@@ -54,7 +59,8 @@ export const SERVICES: {
   {
     slug: "fibroid",
     title: "Fibroid Clinic",
-    description: "Comprehensive assessment and treatment options for uterine fibroids.",
+    description:
+      "Comprehensive assessment and treatment options for uterine fibroids.",
     image: "/images/service-fibroid.webp",
   },
 ];
@@ -62,13 +68,7 @@ export const SERVICES: {
 /** Options for "What are you looking for?" in the appointment form. */
 export const SERVICE_OPTIONS = [
   ...SERVICES.map((s) => ({ value: s.slug, label: s.title })),
-  { value: "other", label: "Something else" },
-] as const;
-
-/** Branches, used by the form's location options and by the search box. */
-export const BRANCHES = [
-  { value: "al-wasl", name: "Al Wasl branch" },
-  { value: "dubai-healthcare-city", name: "Dubai Healthcare City branch" },
+  // { value: "other", label: "Something else" },
 ] as const;
 
 /** Footer Branches column, exactly as in Figma: a bold first line and a regular second line. */
@@ -78,9 +78,11 @@ export const FOOTER_BRANCH_LINES = [
   { title: "Dubai, UAE", text: "Dubai Healthcare City, Dubai, UAE" },
 ] as const;
 
+/** Form "Preferred location" options: the bold lines of the footer Branches column in Figma. */
 export const LOCATION_OPTIONS = [
-  ...BRANCHES.map((b) => ({ value: b.value, label: b.name })),
-  { value: "no-preference", label: "No preference" },
+  { value: "al-wasl-branch", label: "Al Wasl branch" },
+  { value: "al-manara-al-wasl-rd", label: "Al Manara, Al Wasl Rd" },
+  { value: "dubai-uae", label: "Dubai, UAE" },
 ] as const;
 
 export const STATS = [
@@ -93,13 +95,15 @@ export const STATS = [
 export const SPECIALISTS = [
   {
     name: "Prof. Fadi Mirza",
-    title: "Consultant Obstetrics & Gynecology, Consultant Maternal Fetal Medicine",
+    title:
+      "Consultant Obstetrics & Gynecology, Consultant Maternal Fetal Medicine",
     image: "/images/specialist-fadi-mirza.webp",
   },
   {
     name: "Dr. Ahmad Fakih",
     // refined: "and" -> "&" to match the other two cards
-    title: "Consultant Obstetrics & Gynecology, Reproductive Medicine & Infertility",
+    title:
+      "Consultant Obstetrics & Gynecology, Reproductive Medicine & Infertility",
     image: "/images/specialist-ahmad-fakih.webp",
   },
   {
@@ -120,7 +124,8 @@ export const ARTICLES = [
     image: "/images/article-fertility.webp",
   },
   {
-    title: "The Importance of Regular Check-ups: Preventive Measures for Long-Term Health",
+    title:
+      "The Importance of Regular Check-ups: Preventive Measures for Long-Term Health",
     image: "/images/article-checkups.webp",
   },
 ] as const;
@@ -161,7 +166,12 @@ export const NAV_LINKS = [
   { label: "Contact", href: "#contact" },
 ] as const;
 
-export type SearchItem = { label: string; group: string; href: string; keywords?: string };
+export type SearchItem = {
+  label: string;
+  group: string;
+  href: string;
+  keywords?: string;
+};
 
 export const SEARCH_INDEX: SearchItem[] = [
   ...SERVICES.map((s) => ({
@@ -176,14 +186,28 @@ export const SEARCH_INDEX: SearchItem[] = [
     href: "#specialists",
     keywords: s.title,
   })),
-  ...ARTICLES.map((a) => ({ label: a.title, group: "Article", href: "#insights" })),
-  // Location results point at the footer Branches column; its Figma text is searchable too.
-  ...BRANCHES.map((b) => ({
-    label: b.name,
+  ...ARTICLES.map((a) => ({
+    label: a.title,
+    group: "Article",
+    href: "#insights",
+  })),
+  // The same three locations as the footer Branches column and the form's location options.
+  ...FOOTER_BRANCH_LINES.map((l) => ({
+    label: l.title,
     group: "Location",
     href: "#contact",
-    keywords: FOOTER_BRANCH_LINES.map((l) => `${l.title} ${l.text}`).join(" "),
+    keywords: l.text,
   })),
-  { label: "Book an appointment", group: "Page", href: "#appointment", keywords: "booking consultation visit" },
-  { label: "Download brochure", group: "Page", href: CONTACT.brochureHref, keywords: "pdf brochure" },
+  {
+    label: "Book an appointment",
+    group: "Page",
+    href: "#appointment",
+    keywords: "booking consultation visit",
+  },
+  {
+    label: "Download brochure",
+    group: "Page",
+    href: CONTACT.brochureHref,
+    keywords: "pdf brochure",
+  },
 ];

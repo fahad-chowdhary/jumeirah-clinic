@@ -59,7 +59,7 @@ export function Header() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Region selector and search: in the bar on desktop, inside the menu panel on smaller screens */}
-            <div className="hidden h-[50px] w-[355px] items-center rounded-full border border-black pl-3 lg:flex">
+            <div className="hidden h-[50px] w-[355px] items-center rounded-full border border-black pl-3 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:flex">
               <RegionSelect />
               <span aria-hidden="true" className="mx-1.5 h-8 w-px bg-black" />
               <SearchBox className="h-full flex-1" inputClassName="pl-8" />
@@ -104,7 +104,7 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
         </div>
 
         {/* On phones and tablets the region and search move here from the header bar */}
-        <div className="mt-6 flex h-[50px] items-center rounded-full border border-black pl-2 lg:hidden">
+        <div className="mt-6 flex h-[50px] items-center rounded-full border border-black pl-2 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:hidden">
           <RegionSelect />
           <span aria-hidden="true" className="mx-1 h-8 w-px bg-black" />
           <SearchBox className="h-full flex-1" onNavigate={onNavigate} />

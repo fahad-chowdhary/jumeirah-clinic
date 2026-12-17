@@ -44,7 +44,7 @@ export function SubscribeForm() {
         Email address for health tips and news
       </label>
       <div
-        className={`flex h-[57px] items-center rounded-[30px] border pl-6 pr-[11px] transition-colors focus-within:border-blue ${
+        className={`flex h-[57px] items-center rounded-[30px] border pl-6 pr-[11px] transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] ${
           state === "error" ? "border-error" : "border-black"
         }`}
       >
