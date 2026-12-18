@@ -3,7 +3,7 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { format } from "@/i18n/format";
 
@@ -23,12 +23,18 @@ export function RegionSelect({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   const [region, setRegion] = useState<Region>("uae");
   const current = t.region[region];
+  // How the menu was last used. With a mouse or finger, focus is not handed back to the button when
+  // the menu closes (no focus ring after a click); with the keyboard it is, so keyboard users keep
+  // their place.
+  const usedPointer = useRef(false);
 
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
         aria-label={format(t.region.trigger, { region: current.label })}
-        className={`group flex h-11 shrink-0 items-center gap-1.5 rounded-full pl-2 pr-2 font-body text-base text-black transition-colors hover:bg-black/[0.04] data-[state=open]:bg-black/[0.05] ${className}`}
+        onPointerDown={() => (usedPointer.current = true)}
+        onKeyDown={() => (usedPointer.current = false)}
+        className={`group flex h-11 shrink-0 items-center gap-1.5 rounded-full pl-2 pr-2 font-body text-base text-black transition-colors hover:bg-black/[0.04] focus-visible:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue/50 data-[state=open]:bg-black/[0.05] ${className}`}
       >
         <RegionIcon region={region} />
         <span>{current.short}</span>
@@ -41,6 +47,11 @@ export function RegionSelect({ className = "" }: { className?: string }) {
         <DropdownMenu.Content
           align="start"
           sideOffset={10}
+          onPointerDown={() => (usedPointer.current = true)}
+          onKeyDown={() => (usedPointer.current = false)}
+          onCloseAutoFocus={(event) => {
+            if (usedPointer.current) event.preventDefault();
+          }}
           className="dropdown-pop z-[60] min-w-[16rem] rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.35)]"
         >
           <DropdownMenu.Label className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-black/60">

@@ -80,11 +80,11 @@ export function isBookableDate(date: string, now = new Date()): boolean {
 /** The exact moment of a slot, for sorting and reminders. */
 export const slotInstant = (date: string, time: string) => new Date(`${date}T${time}:00${CLINIC_UTC_OFFSET}`);
 
-const intlLocale = (locale: Locale) => (locale === "ar" ? "ar-AE-u-nu-latn" : "en-GB");
+const intlLocale = (locale: Locale) => (locale === "ar" ? "ar-AE-u-nu-arab" : "en-GB");
 
 /** "2:30 PM" / "2:30 م" */
 export function formatSlotTime(time: string, locale: Locale = "en"): string {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-US", {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-arab" : "en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
@@ -107,4 +107,56 @@ export function formatSlotDate(date: string, locale: Locale = "en"): string {
 export function formatSlot(date: string | null | undefined, time: string | null | undefined, locale: Locale = "en"): string | undefined {
   if (!date || !time) return undefined;
   return `${formatSlotDate(date, locale)}${locale === "ar" ? "، " : ", "}${formatSlotTime(time, locale)}`;
+}
+
+// ---- Calendar (the form's date picker) ----
+
+/**
+ * First day of the week: Monday on the English page, Saturday on the Arabic page (the usual
+ * start in Arabic calendars in the UAE). 0 = Sunday … 6 = Saturday.
+ */
+export const weekStartOf = (locale: Locale) => (locale === "ar" ? 6 : 1);
+
+/** "2026-12" for "2026-12-20". */
+export const monthOf = (date: string) => date.slice(0, 7);
+
+export function addMonths(month: string, count: number): string {
+  const d = new Date(`${month}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + count);
+  return d.toISOString().slice(0, 7);
+}
+
+/** The days of a month as rows of 7 ("YYYY-MM-DD", or null for the blanks before the 1st and after the last). */
+export function monthGrid(month: string, weekStart: number): (string | null)[][] {
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const lead = (first.getUTCDay() - weekStart + 7) % 7;
+  const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= days; day++) cells.push(`${month}-${pad(day)}`);
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, row) => cells.slice(row * 7, row * 7 + 7));
+}
+
+/** Weekday headings in calendar order: "Mon"… / "س"… (with the full name for screen readers). */
+export function weekdayNames(locale: Locale): { short: string; long: string }[] {
+  const start = weekStartOf(locale);
+  const short = new Intl.DateTimeFormat(intlLocale(locale), { weekday: locale === "ar" ? "narrow" : "short", timeZone: "UTC" });
+  const long = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", timeZone: "UTC" });
+  // 2023-01-01 was a Sunday.
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.UTC(2023, 0, 1 + ((start + i) % 7)));
+    return { short: short.format(d), long: long.format(d) };
+  });
+}
+
+/** "December 2026" / "ديسمبر 2026" */
+export function formatMonth(month: string, locale: Locale = "en"): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+}
+
+/** "Sunday, 20 December 2026" / "الأحد، 20 ديسمبر 2026", read out for each day. */
+export function formatLongDate(date: string, locale: Locale = "en"): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 }

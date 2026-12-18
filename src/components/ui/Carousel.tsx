@@ -5,6 +5,7 @@ import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useI18n } from "@/i18n/client";
+import { localDigits } from "@/i18n/digits";
 import { format } from "@/i18n/format";
 
 type CarouselProps = {
@@ -83,7 +84,7 @@ export function Carousel({
               key={i}
               role="group"
               aria-roledescription="slide"
-              aria-label={format(t.carousel.slide, { n: i + 1, total: children.length })}
+              aria-label={format(t.carousel.slide, { n: i + 1, total: children.length }, locale)}
               className={`min-w-0 shrink-0 ${slideClassName}`}
             >
               {child}
@@ -116,7 +117,7 @@ export function Carousel({
           <ArrowRight aria-hidden="true" className="size-5 rtl:-scale-x-100" strokeWidth={1.75} />
         </button>
         <p className={`ms-2 font-body text-sm ${tone === "light" ? "text-white/80" : "text-black/60"}`} aria-hidden="true" dir="ltr">
-          {position.total > 0 && `${position.index + 1} / ${position.total}`}
+          {position.total > 0 && localDigits(`${position.index + 1} / ${position.total}`, locale)}
         </p>
       </div>
     </div>

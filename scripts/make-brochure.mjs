@@ -43,7 +43,12 @@ await Promise.all([
 ]);
 const img = (path) => photos.get(path) ?? asset(path);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const stat = (s) => `${String(s.value).padStart(s.pad, "0")}${s.suffix}`;
+// Arabic-Indic digits (١٤) in the Arabic brochure, as on the Arabic page. Phone numbers stay 0-9.
+const digits = (text, t) => (t === MESSAGES.ar ? String(text).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]) : String(text));
+// No leading zeros in Arabic (the Arabic zero is a dot, so "٠٢" reads like "•٢"), and the degree
+// sign is raised and smaller there, since after Arabic digits it looks like ٥.
+const pad2 = (n, t, width = 2) => digits(t === MESSAGES.ar ? String(n) : String(n).padStart(width, "0"), t);
+const stat = (s, t) => pad2(s.value, t, s.pad) + (t === MESSAGES.ar && s.suffix === "°" ? '<sup class="deg">°</sup>' : esc(s.suffix));
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 
 const chromePaths = [
@@ -65,7 +70,7 @@ const footer = (n, t) => `
     <span>${esc(t.common.clinicName)}</span>
     <span class="dot"></span>
     <span dir="ltr">${CONTACT.phoneDisplay}</span>
-    <span class="num">${String(n).padStart(2, "0")}</span>
+    <span class="num">${pad2(n, t)}</span>
   </footer>`;
 
 function brochureHtml(locale) {
@@ -178,6 +183,7 @@ return `<!doctype html>
   html[lang="ar"] * { font-family: "IBM Plex Sans Arabic", Arial, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
   html[lang="ar"] :is(h1, h2, h3, .display) { line-height: 1.3; }
   html[lang="ar"] .cover h1 { font-size: 40pt; }
+  html[lang="ar"] .stat .deg { font-family: Inter, Arial, sans-serif !important; font-size: .5em; vertical-align: .9em; margin-inline-start: .5mm; }
   html[lang="ar"] .stat img, html[lang="ar"] .book .pattern { transform: scaleX(-1); }
 </style></head>
 <body>
@@ -199,7 +205,7 @@ return `<!doctype html>
   <h2>${esc(b.welcomeTitle)}</h2>
   <p class="lead">${esc(t.welcome.text)}</p>
   <div class="stats">
-    ${STATS.map((s, i) => `<div class="stat s${i}">${i % 2 === 0 ? `<img src="${asset("icons/pattern-arc.svg")}" alt="" />` : ""}<div class="v" dir="ltr">${esc(stat(s))}</div><div class="l">${esc(t.welcome.stats[i])}</div></div>`).join("")}
+    ${STATS.map((s, i) => `<div class="stat s${i}">${i % 2 === 0 ? `<img src="${asset("icons/pattern-arc.svg")}" alt="" />` : ""}<div class="v" dir="ltr">${stat(s, t)}</div><div class="l">${esc(t.welcome.stats[i])}</div></div>`).join("")}
   </div>
   <div class="care">
     <div class="feature"><p>${esc(b.featureTitle)}<span>${esc(b.featureText)}</span></p><img src="${img("images/care-feature-cutout.webp")}" alt="" /></div>
@@ -212,7 +218,7 @@ return `<!doctype html>
     </div>
   </div>
   <p class="eyebrow" style="margin-top:9mm">${esc(b.journey)}</p>
-  <div class="chips" style="margin-top:3.5mm">${t.care.chips.map((c, i) => `<div><b>0${i + 1}</b>${esc(c)}</div>`).join("")}</div>
+  <div class="chips" style="margin-top:3.5mm">${t.care.chips.map((c, i) => `<div><b>${pad2(i + 1, t)}</b>${esc(c)}</div>`).join("")}</div>
 </div>${footer(2, t)}</section>
 
 <section class="page services"><div class="pad">

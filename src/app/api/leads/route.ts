@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
   const limited = await rateLimit({ key: clientKey(request, "leads"), ...LEAD_RATE_LIMIT });
   if (!limited.ok) {
-    return tooManyRequests(limited, format(t.api.rateLimited, { seconds: limited.retryAfterSeconds }));
+    return tooManyRequests(limited, format(t.api.rateLimited, { seconds: limited.retryAfterSeconds }, locale));
   }
   if (bodyError) return Response.json({ message: t.api.badJson }, { status: 400 });
 

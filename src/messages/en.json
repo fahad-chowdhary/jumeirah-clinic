@@ -14,8 +14,7 @@
     "opensNewTab": "(opens in a new tab)"
   },
   "language": {
-    "switchTo": "العربية",
-    "switchShort": "ع",
+    "groupLabel": "Language",
     "switchLabel": "عرض الموقع باللغة العربية"
   },
   "header": {
@@ -240,6 +239,14 @@
     "selectTime": "Select a time",
     "timeHint": "Dubai time, 10:00 AM to 7:00 PM",
     "datePlaceholder": "Choose a date",
+    "calendar": {
+      "label": "Choose a date",
+      "prev": "Previous month",
+      "next": "Next month",
+      "today": "Today",
+      "unavailable": "not available",
+      "selected": "selected"
+    },
     "selectOption": "Select an option",
     "message": "Message",
     "optional": "(optional)",

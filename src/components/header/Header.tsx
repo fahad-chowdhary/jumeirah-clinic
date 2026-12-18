@@ -1,13 +1,13 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Download, Languages, Phone, X } from "lucide-react";
+import { Download, Phone, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Arrow } from "@/components/ui/Arrow";
 import { CONTACT, NAV_LINKS } from "@/data/content";
 import { useI18n } from "@/i18n/client";
-import { brochureHref, LOCALE_COOKIE, otherLocale } from "@/i18n/config";
+import { brochureHref, type Locale, LOCALE_COOKIE } from "@/i18n/config";
 import { RegionSelect } from "./RegionSelect";
 import { SearchBox } from "./SearchBox";
 
@@ -25,25 +25,66 @@ function MenuIcon() {
  * Link to the same page in the other language. It remembers the choice (the proxy reads the cookie
  * when someone opens "/") and keeps the section the visitor is looking at.
  */
+/**
+ * Language switch: both languages side by side, the current one under a filled thumb. Choosing
+ * the other one slides the thumb across, remembers the choice (cookie, read by src/proxy.ts) and
+ * opens the same place on the other language's page.
+ */
+const LANGUAGE_OPTIONS = [
+  { value: "en", label: "EN", name: "English" },
+  { value: "ar", label: "عربي", name: "العربية" },
+] as const;
+
 function LanguageSwitch() {
   const { locale, t } = useI18n();
-  const target = otherLocale(locale);
+  // Moves the thumb straight away, while the other page loads.
+  const [shown, setShown] = useState<Locale>(locale);
+  const index = LANGUAGE_OPTIONS.findIndex((o) => o.value === shown);
+
   return (
-    <a
-      href={`/${target}`}
-      hrefLang={target}
-      lang={target}
-      aria-label={t.language.switchLabel}
-      onClick={(event) => {
-        document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
-        event.currentTarget.href = `/${target}${window.location.hash}`;
-      }}
-      className="grid size-12 shrink-0 place-items-center rounded-full border border-black font-body text-base font-semibold transition-colors hover:bg-cream sm:flex sm:w-auto sm:gap-2 sm:px-4 lg:h-[55px]"
-    >
-      <Languages aria-hidden="true" className="hidden size-[18px] sm:block" />
-      <span className="sm:hidden">{t.language.switchShort}</span>
-      <span className="hidden sm:inline">{t.language.switchTo}</span>
-    </a>
+    <nav aria-label={t.language.groupLabel} className="shrink-0">
+      <div className="relative h-12 rounded-full border border-black/15 bg-white p-1 font-body text-sm min-[400px]:text-[0.9375rem] font-semibold lg:h-[55px]">
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-sand-deep shadow-[0_6px_14px_-6px_rgba(139,107,82,0.8)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            index === 1 ? "translate-x-full rtl:-translate-x-full" : ""
+          }`}
+        />
+        <ul className="relative grid h-full grid-cols-2">
+          {LANGUAGE_OPTIONS.map((option) => {
+            const current = option.value === locale;
+            return (
+              <li key={option.value} className="relative z-10 flex">
+                <a
+                  href={`/${option.value}`}
+                  hrefLang={option.value}
+                  lang={option.value}
+                  aria-current={current ? "page" : undefined}
+                  title={current ? undefined : t.language.switchLabel}
+                  onClick={(event) => {
+                    if (current) {
+                      event.preventDefault();
+                      return;
+                    }
+                    document.cookie = `${LOCALE_COOKIE}=${option.value}; path=/; max-age=31536000; samesite=lax`;
+                    event.currentTarget.href = `/${option.value}${window.location.hash}`;
+                    setShown(option.value);
+                  }}
+                  className={`grid min-w-9 place-items-center rounded-full px-1.5 transition-colors duration-300 min-[400px]:min-w-11 min-[400px]:px-3 sm:min-w-14 ${
+                    option.value === shown
+                      ? "cursor-default text-white"
+                      : "text-black/65 hover:text-black"
+                  }`}
+                >
+                  <span className="sr-only">{option.name}</span>
+                  <span aria-hidden="true">{option.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </nav>
   );
 }
 
@@ -73,7 +114,11 @@ export function Header() {
               : "h-[72px] lg:h-24"
           }`}
         >
-          <a href="#top" className="shrink-0 rounded-md" aria-label={t.header.logoLink}>
+          <a
+            href="#top"
+            className="shrink-0 rounded-md"
+            aria-label={t.header.logoLink}
+          >
             <Image
               src="/icons/logo-dark.svg"
               alt={t.header.logoAlt}
@@ -81,12 +126,14 @@ export function Header() {
               height={61}
               preload
               className={`h-auto transition-[width] duration-300 ${
-                scrolled ? "w-[150px] sm:w-[200px] lg:w-[240px]" : "w-[160px] sm:w-[220px] lg:w-[287px]"
+                scrolled
+                  ? "w-[clamp(104px,calc(100vw-216px),150px)] sm:w-[200px] lg:w-[240px]"
+                  : "w-[clamp(104px,calc(100vw-216px),160px)] sm:w-[220px] lg:w-[287px]"
               }`}
             />
           </a>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
             {/* Region selector and search: in the bar on desktop, inside the menu panel on smaller screens */}
             <div className="hidden h-[50px] w-[355px] items-center rounded-full border border-black ps-3 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:flex">
               <RegionSelect />
@@ -105,7 +152,10 @@ export function Header() {
               <MenuPanel onNavigate={() => setMenuOpen(false)} />
             </Dialog.Root>
 
-            <a href="#contact" className="btn btn-sand group hidden w-[168px] sm:inline-flex">
+            <a
+              href="#contact"
+              className="btn btn-sand group hidden w-[168px] sm:inline-flex"
+            >
               {t.header.contactUs}
             </a>
           </div>
@@ -125,7 +175,9 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
         className="sheet-slide fixed inset-y-0 end-0 z-[80] flex w-full max-w-[26rem] flex-col overflow-y-auto bg-white px-6 pb-8 pt-5 shadow-2xl sm:px-8"
       >
         <div className="flex items-center justify-between">
-          <Dialog.Title className="t-eyebrow text-sand-deep">{t.header.menu}</Dialog.Title>
+          <Dialog.Title className="t-eyebrow text-sand-deep">
+            {t.header.menu}
+          </Dialog.Title>
           <Dialog.Close
             aria-label={t.header.closeMenu}
             className="grid size-12 place-items-center rounded-full border border-black transition-colors hover:bg-cream"
@@ -159,7 +211,11 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
         </nav>
 
         <div className="mt-auto space-y-3 pt-8">
-          <a href="#appointment" onClick={onNavigate} className="btn btn-sand group w-full">
+          <a
+            href="#appointment"
+            onClick={onNavigate}
+            className="btn btn-sand group w-full"
+          >
             {t.common.bookAppointment} <Arrow />
           </a>
           <div className="grid grid-cols-2 gap-3">
@@ -167,14 +223,16 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
               href={CONTACT.phoneHref}
               className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/15 font-medium hover:bg-cream"
             >
-              <Phone aria-hidden="true" className="size-4" /> <span dir="ltr">{CONTACT.phoneDisplay}</span>
+              <Phone aria-hidden="true" className="size-4" />{" "}
+              <span dir="ltr">{CONTACT.phoneDisplay}</span>
             </a>
             <a
               href={brochureHref(locale)}
               download
               className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/15 font-medium hover:bg-cream"
             >
-              <Download aria-hidden="true" className="size-4" /> {t.header.brochure}
+              <Download aria-hidden="true" className="size-4" />{" "}
+              {t.header.brochure}
             </a>
           </div>
         </div>

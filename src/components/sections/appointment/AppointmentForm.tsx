@@ -1,15 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, ChevronDown, CircleAlert, CircleCheck, Clock, Info, LoaderCircle } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, Clock, Info, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, type FieldError } from "react-hook-form";
+import { Controller, useForm, type FieldError } from "react-hook-form";
 import { Arrow } from "@/components/ui/Arrow";
 import { LOCATION_VALUES, SERVICE_SLUGS } from "@/data/content";
 import { useI18n } from "@/i18n/client";
 import { localePath } from "@/i18n/config";
 import { bookingWindow, formatSlotTime, isFutureSlot, TIME_SLOTS } from "@/lib/booking";
 import { SELECT_SERVICE_EVENT } from "@/lib/serviceEvents";
+import { DatePicker } from "./DatePicker";
 import { createLeadSchema, type LeadFormValues, type LeadInput } from "@/lib/validation";
 
 type Status =
@@ -50,6 +51,7 @@ export function AppointmentForm() {
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -311,23 +313,25 @@ export function AppointmentForm() {
           <label htmlFor="preferredDate" className="t-label">
             {f.date}
           </label>
-          <div className="relative mt-[7px]">
-            <input
-              id="preferredDate"
-              type="date"
-              min={dateRange?.min}
-              max={dateRange?.max}
-              aria-invalid={!!errors.preferredDate}
-              aria-describedby={describedBy("preferredDate", "slot-hint")}
-              className="field cursor-pointer pe-10 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
-              required
-              {...register("preferredDate")}
-            />
-            <CalendarDays
-              aria-hidden="true"
-              className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
-            />
-          </div>
+          <Controller
+            control={control}
+            name="preferredDate"
+            render={({ field }) => (
+              <DatePicker
+                id="preferredDate"
+                locale={locale}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                buttonRef={field.ref}
+                min={dateRange?.min}
+                max={dateRange?.max}
+                invalid={!!errors.preferredDate}
+                describedBy={describedBy("preferredDate", "slot-hint")}
+                labels={{ placeholder: f.datePlaceholder, ...f.calendar }}
+              />
+            )}
+          />
           <FieldMessage id="preferredDate-error" error={errors.preferredDate} />
         </div>
 

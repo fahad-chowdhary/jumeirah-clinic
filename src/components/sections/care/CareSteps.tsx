@@ -9,7 +9,7 @@ import { format } from "@/i18n/format";
 
 /** Three-step card: each icon is a button that shows its step's text. */
 export function CareSteps() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const steps = t.care.steps;
   const [active, setActive] = useState(0);
   const step = steps[active];
@@ -25,7 +25,7 @@ export function CareSteps() {
               id={`care-step-${i}`}
               aria-selected={i === active}
               aria-controls="care-step-panel"
-              aria-label={format(t.care.stepLabel, { n: i + 1, title: s.title.replace(/\.$/, "") })}
+              aria-label={format(t.care.stepLabel, { n: i + 1, title: s.title.replace(/\.$/, "") }, locale)}
               onClick={() => setActive(i)}
               className={`relative grid size-14 shrink-0 place-items-center rounded-full bg-white transition-[box-shadow,transform] duration-300 hover:scale-105 ${
                 i === active ? "shadow-[0_0_0_2px_var(--color-blue)]" : ""

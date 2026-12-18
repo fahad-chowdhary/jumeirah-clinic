@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/i18n/client";
+import { localDigits } from "@/i18n/digits";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Arabic dates keep Western digits, as on the rest of the page.
 const DATE_FORMATS = {
   en: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }),
-  ar: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }),
+  ar: new Intl.DateTimeFormat("ar-AE-u-nu-arab", { weekday: "long", day: "numeric", month: "long" }),
 };
 
 /** Midnight today in the browser; null during server rendering, so the two never disagree. */
@@ -72,7 +73,7 @@ export function DateSelector() {
                         : "bg-white text-black hover:-translate-y-0.5 hover:bg-[#efe6d8]"
                   }`}
                 >
-                  {d.getDate()}
+                  {localDigits(d.getDate(), locale)}
                 </button>
               );
             })}

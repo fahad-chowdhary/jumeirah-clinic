@@ -39,7 +39,7 @@ export async function Footer() {
   return (
     <footer id="contact" aria-label={t.footer.label} className="pb-6 lg:pb-[41px]">
       <div className="container-x">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 [&>*]:min-w-0">
           <div>
             <h2 className="font-heading text-[1.625rem] font-medium leading-tight lg:text-[1.875rem]">{t.footer.stayConnected}</h2>
             <SubscribeForm />
@@ -134,7 +134,7 @@ export async function Footer() {
               ))}
             </ul>
             {/* refined: "Copyright 2025. Jumeriah American Clinic" -> correct spelling, current year */}
-            <p className="font-body font-medium">{format(t.footer.rights, { year })}</p>
+            <p className="font-body font-medium">{format(t.footer.rights, { year }, locale)}</p>
           </div>
         </div>
       </div>

@@ -46,7 +46,7 @@ type SearchBoxProps = {
 
 /** Accessible combobox that searches services, specialists, articles and locations on the page. */
 export function SearchBox({ onNavigate, className = "", inputClassName = "" }: SearchBoxProps) {
-  const { t, searchIndex } = useI18n();
+  const { locale, t, searchIndex } = useI18n();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -163,7 +163,7 @@ export function SearchBox({ onNavigate, className = "", inputClassName = "" }: S
         )}
       </ul>
       <p className="sr-only" aria-live="polite">
-        {showList ? (results.length === 1 ? t.search.countOne : format(t.search.countMany, { count: results.length })) : ""}
+        {showList ? (results.length === 1 ? t.search.countOne : format(t.search.countMany, { count: results.length }, locale)) : ""}
       </p>
     </div>
   );
