@@ -20,9 +20,11 @@ export type InboundEmail = {
 export type ReplyOutcome = "recorded" | "repeat_reply" | "unmatched";
 
 /**
- * Matches an inbound email to its lead. The reliable way is the token in the Reply-To address
- * we gave that lead (reply-<token>@...). As a fallback, the sender's address is compared with the
- * lead's email, which catches replies sent to a forwarded or retyped address.
+ * Matches an inbound email to its lead by the token in the Reply-To address we gave that lead
+ * (reply-<token>@...). The token is random and only appears in emails sent to that person.
+ * The sender's address is deliberately not used: a From address can be forged, so anyone who
+ * knew a lead's email could otherwise send a fake "reply" that cancels the follow-up and
+ * triggers a thank-you email to them.
  */
 async function findLeadFor(email: InboundEmail) {
   const tokenPattern = new RegExp(`^${REPLY_PREFIX}([a-f0-9]{24})@`, "i");
@@ -33,7 +35,7 @@ async function findLeadFor(email: InboundEmail) {
       if (lead) return lead;
     }
   }
-  return Lead.findOne({ email: bareAddress(email.from) });
+  return null;
 }
 
 /**

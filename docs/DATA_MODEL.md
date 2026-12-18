@@ -183,6 +183,7 @@ A sliding window: one atomic update drops request times older than the window an
 | `leads:ip:…` | 3 form submissions per minute per visitor |
 | `login:ip:…` | 10 sign-in attempts per minute per visitor (in addition to the per-account lockout) |
 | `forgot:ip:…` | 3 reset requests per minute per visitor |
+| `subscribe:ip:…` | 5 newsletter signups per minute per visitor |
 | `reset:email:…` | 3 reset emails per address per 15 minutes |
 
 ## `settings`

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "@/server/env";
 import { SWEEP_PATH, verifyQStashRequest } from "@/server/qstash";
 import { runSweep } from "@/server/services/sweep";
@@ -14,9 +15,13 @@ export async function POST(request: Request) {
   return Response.json(await runSweep());
 }
 
+/** Compares in constant time (hashing first makes both sides the same length). */
+const sameSecret = (given: string, expected: string) =>
+  timingSafeEqual(createHash("sha256").update(given).digest(), createHash("sha256").update(expected).digest());
+
 export async function GET(request: Request) {
   const secret = env().CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return Response.json({ message: "Unauthorized" }, { status: 401 });
   }
   return Response.json(await runSweep());

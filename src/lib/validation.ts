@@ -51,7 +51,11 @@ export function createLeadSchema(m: LeadErrorMessages) {
         .min(2, m.fullNameRequired)
         .max(80, m.fullNameTooLong)
         // Letters of any script (Arabic names included), marks, apostrophes, spaces, dots and hyphens.
-        .regex(/^[\p{L}\p{M}' .-]+$/u, m.fullNameLetters),
+        .regex(/^[\p{L}\p{M}' .-]+$/u, m.fullNameLetters)
+        // No web addresses: the first name is used in the brochure email, which goes to whatever
+        // address was typed, so "visit evil.com" must not get into it. A dot must be followed by
+        // a space or the end ("Dr. Sara", "Mohd." are fine; "evil.com" is not).
+        .refine((name) => !/\.[\p{L}\p{M}]/u.test(name), m.fullNameLetters),
       phone: z
         .string()
         .trim()

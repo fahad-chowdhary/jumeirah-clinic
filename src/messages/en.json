@@ -304,7 +304,8 @@
     "submit": "Subscribe",
     "success": "Thanks for subscribing. Look out for health tips from JAC.",
     "failed": "Sorry, something went wrong. Please try again.",
-    "networkError": "Something went wrong. Please try again."
+    "networkError": "Something went wrong. Please try again.",
+    "rateLimited": "Too many sign-ups from your connection. Please wait {seconds} seconds and try again."
   },
   "footer": {
     "label": "Contact and site links",
