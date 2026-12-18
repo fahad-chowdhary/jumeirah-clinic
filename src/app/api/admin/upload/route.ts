@@ -2,12 +2,13 @@ import { type HandleUploadBody, handleUpload } from "@vercel/blob/client";
 import { getUser } from "@/server/auth/session";
 import { uploadsEnabled } from "@/server/media";
 import { rateLimit } from "@/server/rateLimit";
-import { UPLOAD_MAX_BYTES, UPLOAD_PATH_PATTERN, UPLOAD_TYPES } from "@/lib/uploads";
+import { BROCHURE_MAX_BYTES, BROCHURE_PATH_PATTERN, BROCHURE_TYPE, UPLOAD_MAX_BYTES, UPLOAD_PATH_PATTERN, UPLOAD_TYPES } from "@/lib/uploads";
 
 /**
  * Issues short-lived upload tokens for Vercel Blob client uploads (see src/server/media.ts).
  * Only signed-in admins get one, at most 20 per 10 minutes, and each token only allows an image of
- * up to 4 MB in the "content/" folder. The file then goes straight from the browser to Blob.
+ * up to 4 MB in "content/", or the brochure: a PDF up to 10 MB in "brochure/". The folder in the
+ * requested path decides which rules apply. The file then goes straight from the browser to Blob.
  */
 export async function POST(request: Request) {
   if (!uploadsEnabled()) return Response.json({ error: "Image uploads are not set up." }, { status: 503 });
@@ -30,10 +31,14 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
-        if (!UPLOAD_PATH_PATTERN.test(pathname)) throw new Error("Invalid file name.");
+        const rules = UPLOAD_PATH_PATTERN.test(pathname)
+          ? { allowedContentTypes: [...UPLOAD_TYPES], maximumSizeInBytes: UPLOAD_MAX_BYTES }
+          : BROCHURE_PATH_PATTERN.test(pathname)
+            ? { allowedContentTypes: [BROCHURE_TYPE], maximumSizeInBytes: BROCHURE_MAX_BYTES }
+            : null;
+        if (!rules) throw new Error("Invalid file name.");
         return {
-          allowedContentTypes: [...UPLOAD_TYPES],
-          maximumSizeInBytes: UPLOAD_MAX_BYTES,
+          ...rules,
           addRandomSuffix: true,
           validUntil: Date.now() + 5 * 60_000,
         };

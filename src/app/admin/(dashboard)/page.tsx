@@ -155,6 +155,11 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/admin">["sear
                         <Link href={`/admin/leads/${lead.id}`} className="font-semibold after:absolute after:inset-0 hover:text-sand-deep">
                           {lead.fullName}
                         </Link>
+                        {lead.locale === "ar" && (
+                          <span title="Sent from the Arabic site; emails go out in Arabic" className="ms-2 rounded bg-cream px-1.5 py-0.5 align-middle text-[0.6875rem] font-semibold text-sand-deeper">
+                            AR
+                          </span>
+                        )}
                         <span className="block text-black/60 [overflow-wrap:anywhere]">{lead.email}</span>
                         {lead.submissions > 1 && <span className="mt-0.5 block text-xs text-black/55">Submitted {lead.submissions} times</span>}
                       </div>
@@ -164,6 +169,7 @@ async function Leads({ searchParams }: { searchParams: PageProps<"/admin">["sear
                   <td className="text-black/70 md:px-5 md:py-4">
                     {lead.service}
                     <span className="block text-xs text-black/55">{lead.location}</span>
+                    {lead.preferred && <span className="block text-xs font-medium text-sand-deeper">Wants {lead.preferred}</span>}
                   </td>
                   <td className="whitespace-nowrap text-black/70 md:px-5 md:py-4">
                     {formatDateTime(lead.createdAt)}

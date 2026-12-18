@@ -2,19 +2,28 @@
 
 import { Search, X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
-import { SEARCH_INDEX, type SearchItem } from "@/data/content";
+import type { SearchItem } from "@/data/content";
+import { useI18n } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
+/**
+ * Lower case, no accents, and for Arabic no short-vowel marks and one form of the letters people
+ * type in different ways (أ إ آ → ا, ة → ه, ى → ي), so "صحة" also finds "صحه".
+ */
 const normalise = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
     .replace(/[’']/g, "");
 
-function searchSite(query: string): SearchItem[] {
+function searchSite(query: string, index: SearchItem[]): SearchItem[] {
   const words = normalise(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return SEARCH_INDEX.map((item) => {
+  return index.map((item) => {
     const label = normalise(item.label);
     const haystack = `${label} ${normalise(item.group)} ${normalise(item.keywords ?? "")}`;
     if (!words.every((w) => haystack.includes(w))) return null;
@@ -37,13 +46,14 @@ type SearchBoxProps = {
 
 /** Accessible combobox that searches services, specialists, articles and locations on the page. */
 export function SearchBox({ onNavigate, className = "", inputClassName = "" }: SearchBoxProps) {
+  const { t, searchIndex } = useI18n();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
   const optionId = (i: number) => `${listId}-opt-${i}`;
   const inputRef = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => searchSite(query), [query]);
+  const results = useMemo(() => searchSite(query, searchIndex), [query, searchIndex]);
   const showList = open && query.trim().length > 0;
 
   function go(item: SearchItem) {
@@ -83,17 +93,17 @@ export function SearchBox({ onNavigate, className = "", inputClassName = "" }: S
   return (
     <div className={`relative ${className}`}>
       <div role="search" className="flex h-full items-center">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-3 size-4 text-black/50" />
+        <Search aria-hidden="true" className="pointer-events-none absolute start-3 size-4 text-black/50" />
         <input
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-label="Search the site"
+          aria-label={t.search.label}
           aria-expanded={showList}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
-          placeholder="Search Here..."
+          placeholder={t.search.placeholder}
           autoComplete="off"
           value={query}
           onChange={(e) => {
@@ -104,17 +114,17 @@ export function SearchBox({ onNavigate, className = "", inputClassName = "" }: S
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKeyDown}
-          className={`h-full w-full min-w-0 bg-transparent pl-9 pr-9 font-body text-base text-black placeholder:text-black/60 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${inputClassName}`}
+          className={`h-full w-full min-w-0 bg-transparent ps-9 pe-9 font-body text-base text-black placeholder:text-black/60 focus:outline-none [&::-webkit-search-cancel-button]:hidden ${inputClassName}`}
         />
         {query && (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={t.search.clear}
             onClick={() => {
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="absolute right-1.5 grid size-8 place-items-center rounded-full text-black/60 hover:bg-black/5"
+            className="absolute end-1.5 grid size-8 place-items-center rounded-full text-black/60 hover:bg-black/5"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
@@ -124,13 +134,13 @@ export function SearchBox({ onNavigate, className = "", inputClassName = "" }: S
       <ul
         id={listId}
         role="listbox"
-        aria-label="Search results"
+        aria-label={t.search.results}
         hidden={!showList}
         className="absolute left-0 right-0 top-[calc(100%+10px)] z-50 min-w-[18rem] overflow-hidden rounded-2xl border border-black/5 bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.35)]"
       >
         {results.length === 0 ? (
           <li role="presentation" className="px-3 py-3 text-sm text-black/60">
-            No results for “{query.trim()}”
+            {format(t.search.noResults, { query: query.trim() })}
           </li>
         ) : (
           results.map((item, i) => (
@@ -153,7 +163,7 @@ export function SearchBox({ onNavigate, className = "", inputClassName = "" }: S
         )}
       </ul>
       <p className="sr-only" aria-live="polite">
-        {showList ? `${results.length} result${results.length === 1 ? "" : "s"}` : ""}
+        {showList ? (results.length === 1 ? t.search.countOne : format(t.search.countMany, { count: results.length })) : ""}
       </p>
     </div>
   );

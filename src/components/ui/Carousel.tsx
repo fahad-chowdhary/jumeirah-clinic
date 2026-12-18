@@ -4,6 +4,8 @@ import useEmblaCarousel from "embla-carousel-react";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { useI18n } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 type CarouselProps = {
   label: string;
@@ -29,8 +31,11 @@ export function Carousel({
   hideControlsWhenStatic = false,
   controlsClassName = "",
 }: CarouselProps) {
+  const { locale, t } = useI18n();
+  const rtl = locale === "ar";
   const [viewportRef, api] = useEmblaCarousel(
-    { align: "start", containScroll: "trimSnaps", dragFree: false, duration: 28 },
+    // In Arabic the cards run right to left, so "next" moves to the left.
+    { align: "start", containScroll: "trimSnaps", dragFree: false, duration: 28, direction: rtl ? "rtl" : "ltr" },
     [WheelGesturesPlugin({ forceWheelAxis: "x" })],
   );
   const [canPrev, setCanPrev] = useState(false);
@@ -67,8 +72,8 @@ export function Carousel({
       aria-roledescription="carousel"
       aria-label={label}
       onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") api?.scrollPrev();
-        if (e.key === "ArrowRight") api?.scrollNext();
+        if (e.key === "ArrowLeft") (rtl ? api?.scrollNext() : api?.scrollPrev());
+        if (e.key === "ArrowRight") (rtl ? api?.scrollPrev() : api?.scrollNext());
       }}
     >
       <div ref={viewportRef} className="overflow-visible">
@@ -78,7 +83,7 @@ export function Carousel({
               key={i}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${children.length}`}
+              aria-label={format(t.carousel.slide, { n: i + 1, total: children.length })}
               className={`min-w-0 shrink-0 ${slideClassName}`}
             >
               {child}
@@ -93,24 +98,24 @@ export function Carousel({
         <button
           type="button"
           aria-controls={id}
-          aria-label="Previous slide"
+          aria-label={t.carousel.previous}
           disabled={!canPrev}
           onClick={() => api?.scrollPrev()}
           className={`grid h-[53px] w-[50px] place-items-center rounded-[14px] border transition-colors duration-200 ${btn}`}
         >
-          <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.75} />
+          <ArrowLeft aria-hidden="true" className="size-5 rtl:-scale-x-100" strokeWidth={1.75} />
         </button>
         <button
           type="button"
           aria-controls={id}
-          aria-label="Next slide"
+          aria-label={t.carousel.next}
           disabled={!canNext}
           onClick={() => api?.scrollNext()}
           className={`grid h-[53px] w-[50px] place-items-center rounded-[14px] border transition-colors duration-200 ${btn}`}
         >
-          <ArrowRight aria-hidden="true" className="size-5" strokeWidth={1.75} />
+          <ArrowRight aria-hidden="true" className="size-5 rtl:-scale-x-100" strokeWidth={1.75} />
         </button>
-        <p className={`ml-2 font-body text-sm ${tone === "light" ? "text-white/80" : "text-black/60"}`} aria-hidden="true">
+        <p className={`ms-2 font-body text-sm ${tone === "light" ? "text-white/80" : "text-black/60"}`} aria-hidden="true" dir="ltr">
           {position.total > 0 && `${position.index + 1} / ${position.total}`}
         </p>
       </div>

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Types } from "mongoose";
-import { SERVICE_OPTIONS } from "@/data/content";
+import { isLocale } from "@/i18n/config";
+import { serviceTitle } from "@/i18n/messages";
 import { connectDb } from "../db";
 import { sendEmail } from "../email/send";
 import { followUpEmail } from "../email/templates";
@@ -8,7 +9,7 @@ import { appUrl } from "../env";
 import { activity, Lead } from "../models/Lead";
 import { getSettings } from "../settings";
 import { cancelScheduledMessage, scheduleFollowUpMessage } from "../qstash";
-import { firstNameOf, labelOf, replyAddress } from "./shared";
+import { firstNameOf, replyAddress } from "./shared";
 
 export const MAX_FOLLOW_UP_ATTEMPTS = 3;
 
@@ -95,10 +96,12 @@ export async function sendFollowUp(leadId: Types.ObjectId | string, now = new Da
     return "skipped"; // cancelled by a reply, already sent, or out of attempts
   }
 
+  const locale = isLocale(claimed.locale) ? claimed.locale : "en";
   const email = followUpEmail({
+    locale,
     appUrl: appUrl(),
     firstName: firstNameOf(claimed.fullName),
-    serviceLabel: labelOf(SERVICE_OPTIONS, claimed.service),
+    serviceLabel: serviceTitle(claimed.service, locale),
   });
 
   try {

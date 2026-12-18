@@ -1,0 +1,408 @@
+{
+  "meta": {
+    "title": "Jumeirah American Clinic | Personal healthcare in Dubai",
+    "description": "Thoughtful care, experienced specialists and advanced medical expertise in Dubai. Book an appointment at Jumeirah American Clinic.",
+    "ogTitle": "Jumeirah American Clinic",
+    "ogDescription": "A more personal approach to your health. Book an appointment with our specialists in Dubai.",
+    "skipLink": "Skip to main content"
+  },
+  "common": {
+    "clinicName": "Jumeirah American Clinic",
+    "bookAppointment": "Book an Appointment",
+    "meetSpecialists": "Meet Our Specialists",
+    "privacyPolicy": "Privacy Policy",
+    "opensNewTab": "(opens in a new tab)"
+  },
+  "language": {
+    "switchTo": "العربية",
+    "switchShort": "ع",
+    "switchLabel": "عرض الموقع باللغة العربية"
+  },
+  "header": {
+    "logoLink": "Jumeirah American Clinic, back to top",
+    "logoAlt": "Jumeirah American Clinic, Quality Care and Innovation Redefined",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu",
+    "mainNav": "Main",
+    "contactUs": "Contact us",
+    "brochure": "Brochure"
+  },
+  "nav": {
+    "welcome": "About JAC",
+    "services": "Services",
+    "howWeCare": "How we care",
+    "specialists": "Specialists",
+    "insights": "Health insights",
+    "appointment": "Book an appointment",
+    "contact": "Contact"
+  },
+  "region": {
+    "trigger": "Region: {region}. Change region",
+    "choose": "Choose your region",
+    "uae": {
+      "short": "UAE",
+      "label": "United Arab Emirates",
+      "note": "Dubai clinics"
+    },
+    "intl": {
+      "short": "Intl",
+      "label": "International patients",
+      "note": "Travelling to Dubai for care"
+    }
+  },
+  "search": {
+    "label": "Search the site",
+    "placeholder": "Search Here...",
+    "clear": "Clear search",
+    "results": "Search results",
+    "noResults": "No results for “{query}”",
+    "countOne": "1 result",
+    "countMany": "{count} results",
+    "groups": {
+      "service": "Service",
+      "specialist": "Specialist",
+      "article": "Article",
+      "location": "Location",
+      "page": "Page"
+    },
+    "bookKeywords": "booking consultation visit",
+    "brochure": "Download brochure",
+    "brochureKeywords": "pdf brochure"
+  },
+  "hero": {
+    "titleLine1": "A more personal approach",
+    "titleLine2": "to your health.",
+    "text": "Thoughtful care, experienced specialists and advanced medical expertise—brought together around your individual needs, goals and wellbeing.",
+    "imageAlt": "A woman resting with her eyes closed in a calm, sunlit clinic lounge"
+  },
+  "welcome": {
+    "eyebrow": "Welcome to JAC",
+    "title": "Healthcare designed around you, with expertise you can trust.",
+    "text": "At Jumeirah American Clinic, we combine specialists, advanced technology, and personalized care. We support your health at every life stage.",
+    "discover": "Discover JAC",
+    "statsLabel": "JAC in numbers",
+    "stats": [
+      "Dubai Locations",
+      "Medical Specialists",
+      "Core Care Areas",
+      "Patient-Centered Care"
+    ]
+  },
+  "video": {
+    "play": "Play video: a tour of Jumeirah American Clinic",
+    "title": "Welcome to Jumeirah American Clinic",
+    "description": "Placeholder video. Press Escape or the close button to return to the page.",
+    "unsupported": "Your browser does not support embedded video.",
+    "close": "Close video"
+  },
+  "services": {
+    "exploreAll": "Explore all services",
+    "carouselLabel": "Our services",
+    "viewDetails": "View Details",
+    "viewDetailsLabel": "View details and book: {service}",
+    "items": {
+      "womens-health": {
+        "title": "Women’s Health",
+        "description": "Personalized care supporting women through every stage of life, from routine health to specialized treatments."
+      },
+      "mens-health": {
+        "title": "Men’s Health",
+        "description": "Comprehensive healthcare focused on prevention, wellness, and the unique health needs of men."
+      },
+      "general-medicine": {
+        "title": "General Medicine",
+        "description": "Expert care for everyday health, preventive screenings, chronic conditions, and ongoing medical needs."
+      },
+      "wellness": {
+        "title": "Wellness",
+        "description": "A whole-person approach combining medical expertise, prevention, nutrition, and personalized wellbeing plans."
+      },
+      "fibroid": {
+        "title": "Fibroid Clinic",
+        "description": "Comprehensive assessment and treatment options for uterine fibroids."
+      }
+    }
+  },
+  "care": {
+    "eyebrow": "How we care",
+    "title": "Care that’s centered around you",
+    "featureAlt": "A smiling patient and a doctor in conversation, labelled Personalized care and At your pace",
+    "featureTitle": "Your health. Your needs. Your journey.",
+    "featureText": "We take the time to understand you, listen to your concerns, and create care around what matters most.",
+    "stepsLabel": "Three steps to your care",
+    "stepsTabs": "How your care works",
+    "stepLabel": "Step {n}: {title}",
+    "steps": [
+      {
+        "title": "Understand your needs.",
+        "text": "We begin by listening to your concerns, health goals, and individual needs."
+      },
+      {
+        "title": "Plan your care.",
+        "text": "Together we agree on tests, treatment and timings that fit your life."
+      },
+      {
+        "title": "Stay supported.",
+        "text": "We follow up after every visit, so your care continues between appointments."
+      }
+    ],
+    "planTitle": "A plan built around you.",
+    "planText": "Your care is tailored to your health and goals.",
+    "chipsLabel": "What matters to you? Choose any that apply",
+    "chips": [
+      "Understand your needs",
+      "Explore your options",
+      "Choose your care",
+      "Move forward with confidence"
+    ],
+    "suitsTitle": "Care that suits you.",
+    "suitsText": "We simplify accessing care, from choosing a specialist to finding an appointment.",
+    "dayLabel": "Choose a preferred day",
+    "unavailable": "unavailable",
+    "selected": "Selected:",
+    "expertiseTitle": "Expertise, working together.",
+    "expertiseText": "Our approach combines medical expertise for connected, comprehensive care."
+  },
+  "specialists": {
+    "carouselLabel": "Our specialists",
+    "portrait": "Portrait of {name}",
+    "items": [
+      {
+        "name": "Prof. Fadi Mirza",
+        "title": "Consultant Obstetrics & Gynecology, Consultant Maternal Fetal Medicine"
+      },
+      {
+        "name": "Dr. Ahmad Fakih",
+        "title": "Consultant Obstetrics & Gynecology, Reproductive Medicine & Infertility"
+      },
+      {
+        "name": "Dr. Wael G. Lakkis",
+        "title": "Consultant Obstetrics & Gynecology"
+      }
+    ]
+  },
+  "insights": {
+    "by": "By {author}",
+    "readMore": "Read More",
+    "items": [
+      {
+        "title": "Adult Circumcision: Why This Uncommon Topic Deserves Attention",
+        "author": "Dr. Asheesh Kaul"
+      },
+      {
+        "title": "Know Your Numbers: A Man’s Guide to Fertility",
+        "author": ""
+      },
+      {
+        "title": "The Importance of Regular Check-ups: Preventive Measures for Long-Term Health",
+        "author": ""
+      }
+    ]
+  },
+  "sections": {
+    "services": {
+      "eyebrow": "Services",
+      "heading": "Comprehensive care for every stage of life"
+    },
+    "specialists": {
+      "eyebrow": "Our specialists",
+      "heading": "Experienced doctors, dedicated to you"
+    },
+    "insights": {
+      "eyebrow": "Health insights",
+      "heading": "Expert advice for healthier living",
+      "intro": "Practical guidance from our specialists on prevention, fertility and everyday health, to help you make informed decisions about your care."
+    }
+  },
+  "carousel": {
+    "previous": "Previous slide",
+    "next": "Next slide",
+    "slide": "{n} of {total}"
+  },
+  "appointment": {
+    "titleLine1": "Your health journey",
+    "titleLine2": "starts here."
+  },
+  "form": {
+    "title": "Book your appointment",
+    "intro": "Share what you need, and we’ll help you find care.",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Full name",
+    "phone": "Phone number",
+    "phoneHint": "UAE number, country code +971 is added for you",
+    "email": "Email address",
+    "emailHint": "We will email your brochure and appointment details here",
+    "service": "What are you looking for?",
+    "location": "Preferred location",
+    "date": "Preferred date",
+    "time": "Preferred time",
+    "selectTime": "Select a time",
+    "timeHint": "Dubai time, 10:00 AM to 7:00 PM",
+    "datePlaceholder": "Choose a date",
+    "selectOption": "Select an option",
+    "message": "Message",
+    "optional": "(optional)",
+    "messagePlaceholder": "Tell us how we can help",
+    "consentBefore": "I agree that Jumeirah American Clinic may contact me by email and phone about this request, as described in the",
+    "consentAfter": ".",
+    "submit": "Request an Appointment",
+    "sending": "Sending your request…",
+    "checkFields": "Please check the highlighted fields.",
+    "networkError": "We couldn’t send your request. Please check your connection and try again, or call 800-522823.",
+    "successTitle": "Request received",
+    "duplicateTitle": "Request already received",
+    "successFallback": "Thank you. Your request has been received and our team will contact you shortly.",
+    "another": "Send another request",
+    "errors": {
+      "fullNameRequired": "Please enter your full name",
+      "fullNameTooLong": "Please use 80 characters or fewer",
+      "fullNameLetters": "Please use letters only",
+      "phoneRequired": "Please enter your phone number",
+      "phoneInvalid": "Enter a UAE number, for example 50 123 4567",
+      "emailRequired": "Please enter your email address",
+      "emailInvalid": "Please enter a valid email address",
+      "serviceRequired": "Please choose what you are looking for",
+      "locationRequired": "Please choose a location",
+      "dateRequired": "Please choose a date",
+      "dateInvalid": "Please choose today or a date in the next 3 months",
+      "timeRequired": "Please choose a time",
+      "timePassed": "That time has passed. Please choose a later one",
+      "messageTooLong": "Please keep your message under 1,000 characters",
+      "consentRequired": "Please agree so we can contact you"
+    }
+  },
+  "locations": {
+    "al-wasl-branch": "Al Wasl branch",
+    "al-manara-al-wasl-rd": "Al Manara, Al Wasl Rd",
+    "dubai-uae": "Dubai, UAE"
+  },
+  "branches": [
+    {
+      "title": "Al Wasl branch",
+      "text": "Dubai Healthcare City branch"
+    },
+    {
+      "title": "Al Manara, Al Wasl Rd",
+      "text": "Al Razi Building 64, Block F,"
+    },
+    {
+      "title": "Dubai, UAE",
+      "text": "Dubai Healthcare City, Dubai, UAE"
+    }
+  ],
+  "subscribe": {
+    "label": "Email address for health tips and news",
+    "placeholder": "Enter your email",
+    "submit": "Subscribe",
+    "success": "Thanks for subscribing. Look out for health tips from JAC.",
+    "failed": "Sorry, something went wrong. Please try again.",
+    "networkError": "Something went wrong. Please try again."
+  },
+  "footer": {
+    "label": "Contact and site links",
+    "stayConnected": "Stay connected with JAC",
+    "callUsOn": "Call us on",
+    "downloadBrochure": "Download Brochure",
+    "quickLinks": "Quick Links",
+    "quick": {
+      "whoWeAre": "Who We Are",
+      "leadership": "Leadership",
+      "specialists": "Specialists",
+      "insurance": "Insurance",
+      "blog": "Blog"
+    },
+    "services": "Services",
+    "branches": "Branches",
+    "logoAlt": "Jumeirah American Clinic",
+    "mohLicence": "MOH License No:",
+    "social": "Social media",
+    "rights": "© {year} Jumeirah American Clinic. All rights reserved."
+  },
+  "comingSoon": {
+    "metaTitle": "Coming soon | Jumeirah American Clinic",
+    "eyebrow": "Coming soon",
+    "fallback": "This page",
+    "text": "This page belongs to the full Jumeirah American Clinic website and is not part of this demo.",
+    "home": "Back to the home page",
+    "pages": {
+      "article": "Health article",
+      "specialists": "Our specialists",
+      "leadership": "Leadership",
+      "insurance": "Insurance",
+      "privacy": "Privacy Policy",
+      "consultation": "Book a consultation"
+    }
+  },
+  "api": {
+    "rateLimited": "You've sent several requests in a short time. Please wait {seconds} seconds and try again, or call us on 800-522823.",
+    "badJson": "The request body must be JSON.",
+    "saveFailed": "Sorry, we could not send your request. Please try again or call us on 800-522823.",
+    "duplicate": "Thank you, {name}. We already have your appointment request on file, and our care team will be in touch with you shortly. If you need to change any details, please call us on 800-522823.",
+    "received": "Thank you, {name}. We have received your request and emailed you our brochure. Our team will contact you shortly.",
+    "honeypot": "Thank you."
+  },
+  "emails": {
+    "footer": "Jumeirah American Clinic · Dubai, UAE · Call",
+    "footerNote": "You are receiving this because you requested an appointment on our website.",
+    "bookButton": "Book a Consultation →",
+    "initial": {
+      "subject": "Your Jumeirah American Clinic brochure",
+      "preheader": "Thank you for your request. Here is our brochure and how to book your consultation.",
+      "heading": "Thank you, {name}.",
+      "received": "We have received your request for {service} at {location}. A member of our care team will be in touch shortly.",
+      "preferred": "You asked for {strong}{when}{/strong} (Dubai time). Our care team will confirm the time with you.",
+      "brochureIntro": "In the meantime, here is our clinic brochure:",
+      "brochureLink": "Download the JAC brochure (PDF)",
+      "question": "Have a question? {strong}Just reply to this email{/strong} and our team will get back to you.",
+      "textBrochure": "Download our brochure:",
+      "textPreferred": "Preferred time: {when} (Dubai time). Our care team will confirm it with you.",
+      "textBook": "Book a consultation:",
+      "textQuestion": "Have a question? Just reply to this email.",
+      "textFooter": "Jumeirah American Clinic, Dubai, UAE. Call 800-522823."
+    },
+    "followUp": {
+      "subject": "Can we help you book your visit?",
+      "preheader": "Our care team is ready to help you choose a time that suits you.",
+      "heading": "Hi {name}, can we help?",
+      "body": "We sent you our brochure a little earlier about {service}. If you have any questions, or would like us to suggest a time for your consultation, we would be happy to help.",
+      "reply": "{strong}Simply reply to this email{/strong} with a good time to reach you, or call us on {phone}.",
+      "textBook": "Book a consultation:",
+      "textReply": "Simply reply to this email with a good time to reach you, or call us on 800-522823.",
+      "textFooter": "Jumeirah American Clinic, Dubai, UAE."
+    },
+    "thankYou": {
+      "subject": "Thank you for your reply",
+      "preheader": "We have your message. A member of our care team will be in touch shortly.",
+      "heading": "Thank you, {name}.",
+      "body": "We have received your reply and passed it to our care team. A coordinator will get back to you within one working day to help with your appointment.",
+      "urgent": "If your question is urgent, please call us on {phone}.",
+      "textUrgent": "If your question is urgent, please call us on 800-522823.",
+      "textFooter": "Jumeirah American Clinic, Dubai, UAE."
+    }
+  },
+  "brochure": {
+    "documentTitle": "Jumeirah American Clinic brochure",
+    "tag": "Clinic brochure",
+    "coverEyebrow": "Quality care and innovation redefined",
+    "coverTitle": "A more personal approach to your health.",
+    "coverText": "Thoughtful care, experienced specialists and advanced medical expertise, brought together around your individual needs, goals and wellbeing.",
+    "call": "Call",
+    "visit": "Visit",
+    "visitPlaces": "Al Wasl · Dubai Healthcare City",
+    "city": "Dubai, UAE",
+    "welcomeEyebrow": "Welcome",
+    "welcomeTitle": "Healthcare designed around you, with expertise you can trust.",
+    "featureTitle": "Personalized care, at your pace",
+    "featureText": "Your plan is shaped around you, not the other way round.",
+    "journey": "Your journey with us",
+    "servicesText": "From routine check-ups to specialist treatment, our teams work together so you get joined-up care in one place.",
+    "ctaTitle": "Not sure where to start?",
+    "ctaText": "Tell us what you need and our care team will guide you to the right specialist.",
+    "visitUs": "Visit us",
+    "bookTitle": "Book your consultation",
+    "bookText": "Call us, or simply reply to the email this brochure came with, and our care team will find a time that suits you.",
+    "callUs": "Call us",
+    "fine": "MOH License No: {licence}. Sample brochure prepared for a developer assessment; not an official Jumeirah American Clinic publication."
+  }
+}

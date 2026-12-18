@@ -9,7 +9,7 @@ MongoDB Atlas, database `jac`. Mongoose schemas live in `src/server/models/`.
 | [`users`](#users) | Dashboard team: admins and staff | `npm run seed`, Team page invites, sign-in, password reset |
 | [`sessions`](#sessions) | Signed-in dashboard sessions | Sign-in, sign-out, password reset |
 | [`passwordresets`](#passwordresets) | One-time links: password resets and team invites | Forgot password, invites, setting a password |
-| [`settings`](#settings) | Global options edited in the dashboard (follow-up delay) and their change history | Settings page, follow-up scheduling |
+| [`settings`](#settings) | Global options edited in the dashboard (follow-up delay, current English and Arabic brochures) and their change history | Settings page, follow-up scheduling, `/brochure.pdf` |
 | [`sitecontent`](#sitecontent) | Edited landing page sections | Website content editor, landing page |
 | [`media`](#media) | Images uploaded from the dashboard (files in Vercel Blob) | Image picker, content validation |
 | [`ratelimits`](#ratelimits) | Recent request times per visitor, for rate limiting | Form API, sign-in, forgot password |
@@ -30,6 +30,10 @@ Each lead is self-contained: its form answers, three emails, a follow-up schedul
   service: string,            // slug, e.g. "womens-health"
   location: string,           // slug, e.g. "al-wasl-branch"
   message: string,
+  preferredDate?: string,     // "YYYY-MM-DD", clinic time (Dubai); today or up to 90 days ahead
+  preferredTime?: string,     // "HH:MM", 10:00–19:00 in 30-minute steps; a later submission replaces both
+  preferredAt?: Date,         // the same moment as a Date (Dubai is UTC+4 all year), for sorting
+  locale: "en" | "ar",        // language of the site the form was sent from; all emails to this person use it
   consent: { given: true, at: Date },
   submissions: number,        // 1, or more when the form was sent again
   replyToken: string,         // 24 hex chars, random; unique. Used in the Reply-To address
@@ -50,6 +54,10 @@ Each lead is self-contained: its form answers, three emails, a follow-up schedul
   },
   reply?: { receivedAt: Date, from: string, subject: string, providerId: string },  // the first reply
   replies: number,
+  replyMessages: [{           // every reply, the latest 20
+    receivedAt: Date, from: string, subject: string, providerId: string,
+    text: string | null,      // what they wrote, quoted earlier emails removed; null if it could not be read
+  }],
 
   activity: [{ type: string, at: Date, detail?: string }],   // the history shown in the dashboard
   createdAt: Date,
@@ -183,6 +191,10 @@ A sliding window: one atomic update drops request times older than the window an
 {
   _id: "global",              // a single document
   followUpDelayMinutes: number, // 1–1440; missing = 30
+  brochures?: {               // uploaded brochures, one per language
+    en?: { url, pathname, filename, size, uploadedBy, uploadedAt },  // missing = /files/jac-brochure.pdf
+    ar?: { url, pathname, filename, size, uploadedBy, uploadedAt },  // missing = /files/jac-brochure-ar.pdf
+  },
   updatedBy?: string, updatedAt?: Date,
   history: [{ field, from, to, by, at }],   // the latest 50 changes
 }
@@ -190,18 +202,26 @@ A sliding window: one atomic update drops request times older than the window an
 
 Replaces the old `FOLLOW_UP_DELAY_MINUTES` environment variable. It is read from MongoDB each time a follow-up is scheduled (a lookup by `_id`), not cached in memory, so a change reaches every server instance at once. The delay is applied when the brochure is sent: changing it does not move follow-ups that are already scheduled.
 
+`brochures.en` is read by `/brochure.pdf` and `brochures.ar` by `/brochure.pdf?lang=ar` on every request, and the visitor is redirected to it. Replacing it or restoring the default deletes the previous file from Blob, and each change is recorded in `history`.
+
 ## `sitecontent`
 
 ```ts
 {
   _id: "services" | "specialists" | "insights",
   eyebrow: string, heading: string, intro?: string,
-  items: [{ id: string, slug?: string /* services */, title: string, text?: string, author?: string, image: string, visible: boolean }],
+  ar?: { eyebrow?: string, heading?: string, intro?: string },   // Arabic heading
+  items: [{
+    id: string, slug?: string /* services */, title: string, text?: string, author?: string, image: string, visible: boolean,
+    ar?: { title?: string, text?: string, author?: string },     // Arabic text of the card
+  }],
   updatedBy?: string, updatedAt?: Date,
 }
 ```
 
-One document per edited section; no document means the original content from the design (`src/lib/siteContent.ts`), and "Restore original" deletes the document. Item order is array order. Services are matched by `slug` and always reconciled with the original list, so a service can never be lost or renamed. The landing page reads these through Next.js's cache, tagged `content:<section>`; saving a section refreshes only its tag.
+One document per edited section; no document means the original content from the design (`src/lib/siteContent.ts`), and "Restore original" deletes the document. Item order is array order. Services are matched by `slug` and always reconciled with the original list, so a service can never be lost or renamed.
+
+The English fields are the main ones; `ar` holds the Arabic version of each text. Images, order and visibility are shared by both languages. An empty or missing Arabic field is shown in English on the Arabic page (and flagged in the editor). Service names come from `src/messages/*.json` in both languages and are not stored. The landing page reads these through Next.js's cache, tagged `content:<section>`; saving a section refreshes only its tag.
 
 ## `media`
 

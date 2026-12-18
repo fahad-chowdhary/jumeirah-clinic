@@ -1,11 +1,17 @@
 import Image from "next/image";
 import { Arrow } from "@/components/ui/Arrow";
 import { Reveal } from "@/components/ui/Reveal";
+import { localePath } from "@/i18n/config";
+import { format } from "@/i18n/format";
+import { getT } from "@/i18n/server";
+import { localizeSection } from "@/lib/siteContent";
 import { getSection } from "@/server/content";
 
-/** Heading and articles are edited in the dashboard (Website content → Health insights). */
+/** Heading and articles are edited in the dashboard (Website content → Health insights), in both languages. */
 export async function Insights() {
-  const { eyebrow, heading, intro, items } = await getSection("insights");
+  const { locale, t } = await getT();
+  const { eyebrow, heading, intro, items } = localizeSection(await getSection("insights"), locale);
+  const articleHref = localePath(locale, "/coming-soon?page=article");
   // The layout is designed for three: one featured article and two smaller ones.
   const [featured, ...more] = items.filter((item) => item.visible).slice(0, 3);
   if (!featured) return null;
@@ -40,14 +46,14 @@ export async function Insights() {
                 />
               </div>
               <div className="flex flex-1 flex-col rounded-xl bg-cream p-6 lg:px-7 lg:pb-6 lg:pt-6">
-                {featured.author && <p className="t-body text-black/70">By {featured.author}</p>}
+                {featured.author && <p className="t-body text-black/70">{format(t.insights.by, { author: featured.author })}</p>}
                 <h3 className={`t-h4 max-w-[31.5rem] ${featured.author ? "mt-2.5" : ""}`}>
-                  <a href="/coming-soon?page=article" className="after:absolute after:inset-0">
+                  <a href={articleHref} className="after:absolute after:inset-0">
                     {featured.title}
                   </a>
                 </h3>
                 <span className="link-arrow mt-4 text-sand-deep lg:mt-auto" aria-hidden="true">
-                  Read More <Arrow />
+                  {t.insights.readMore} <Arrow />
                 </span>
               </div>
             </article>
@@ -68,12 +74,12 @@ export async function Insights() {
                   </div>
                   <div className="flex flex-col sm:pb-1 sm:pt-10">
                     <h3 className="t-h4">
-                      <a href="/coming-soon?page=article" className="after:absolute after:inset-0">
+                      <a href={articleHref} className="after:absolute after:inset-0">
                         {article.title}
                       </a>
                     </h3>
                     <span className="link-arrow mt-3 text-sand-deep sm:mt-auto" aria-hidden="true">
-                      Read More <Arrow />
+                      {t.insights.readMore} <Arrow />
                     </span>
                   </div>
                 </article>

@@ -4,11 +4,15 @@ import { Carousel } from "@/components/ui/Carousel";
 import { Reveal } from "@/components/ui/Reveal";
 import { ServiceLink } from "@/components/ui/ServiceLink";
 import type { ServiceSlug } from "@/data/content";
+import { format } from "@/i18n/format";
+import { getT } from "@/i18n/server";
+import { localizeSection } from "@/lib/siteContent";
 import { getSection } from "@/server/content";
 
-/** Heading and cards are edited in the dashboard (Website content → Services). */
+/** Heading and cards are edited in the dashboard (Website content → Services), in both languages. */
 export async function Services() {
-  const { eyebrow, heading, items } = await getSection("services");
+  const { locale, t } = await getT();
+  const { eyebrow, heading, items } = localizeSection(await getSection("services"), locale);
   const services = items.filter((item) => item.visible);
   return (
     <section
@@ -26,13 +30,13 @@ export async function Services() {
           </Reveal>
           <Reveal delay={0.1} className="sm:mb-3">
             <a href="#footer-services" className="btn btn-white group w-full sm:w-[235px]">
-              Explore all services <Arrow />
+              {t.services.exploreAll} <Arrow />
             </a>
           </Reveal>
         </div>
 
         <Reveal delay={0.15} className="mt-10 lg:mt-[50px]">
-          <Carousel label="Our services" slideClassName="w-[85%] sm:w-[367px]">
+          <Carousel label={t.services.carouselLabel} slideClassName="w-[85%] sm:w-[367px]">
             {services.map((service) => (
               <article
                 key={service.id}
@@ -54,9 +58,9 @@ export async function Services() {
                     <ServiceLink
                     service={service.slug as ServiceSlug}
                     className="btn btn-sand group w-[195px]"
-                    aria-label={`View details and book: ${service.title}`}
+                    aria-label={format(t.services.viewDetailsLabel, { service: service.title })}
                   >
-                    View Details <Arrow />
+                    {t.services.viewDetails} <Arrow />
                   </ServiceLink>
                   </div>
                 </div>

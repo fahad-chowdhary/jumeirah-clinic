@@ -9,7 +9,8 @@
     "lint": "eslint",
     "setup:sweep": "node --env-file=.env scripts/setup-sweep-schedule.mjs",
     "create-admin": "node --env-file=.env scripts/create-admin.mjs",
-    "seed": "node --env-file=.env scripts/create-admin.mjs"
+    "seed": "node --env-file=.env scripts/create-admin.mjs",
+    "make:brochure": "node --no-warnings scripts/make-brochure.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
@@ -38,6 +39,8 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
+    "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

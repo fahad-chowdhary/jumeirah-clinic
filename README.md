@@ -15,22 +15,24 @@ Landing page for Jumeirah American Clinic (JAC), built from the Figma desktop de
 3. [Edge cases and how they are handled](#edge-cases-and-how-they-are-handled)
 4. [Security](#security)
 5. [Dashboard](#dashboard)
-6. [Technology choices](#technology-choices)
-7. [Run it locally](#run-it-locally)
-8. [Environment variables](#environment-variables)
-9. [Deploy](#deploy)
-10. [How to test](#how-to-test)
-11. [Mocked and placeholder parts](#mocked-and-placeholder-parts)
-12. [Interactions](#interactions), [Mobile layout decisions](#mobile-layout-decisions), [Content and design refinements](#content-and-design-refinements), [Accessibility](#accessibility)
+6. [English and Arabic](#english-and-arabic)
+7. [Technology choices](#technology-choices)
+8. [Run it locally](#run-it-locally)
+9. [Environment variables](#environment-variables)
+10. [Deploy](#deploy)
+11. [How to test](#how-to-test)
+12. [Mocked and placeholder parts](#mocked-and-placeholder-parts)
+13. [Interactions](#interactions), [Mobile layout decisions](#mobile-layout-decisions), [Content and design refinements](#content-and-design-refinements), [Accessibility](#accessibility)
 
 ## What it does
 
 | Part | Where |
 |---|---|
-| Landing page, all nine Figma sections, desktop, tablet and phone | `src/app/page.tsx`, `src/components/sections/` |
-| Appointment form with browser and server validation (one shared schema) | `src/components/sections/appointment/`, `src/lib/validation.ts` |
+| Landing page, all nine Figma sections, desktop, tablet and phone | `src/app/[lang]/page.tsx`, `src/components/sections/` |
+| English and Arabic (right to left): `/en` and `/ar`, emails and brochure in the visitor's language | `src/messages/`, `src/i18n/`, `src/proxy.ts` |
+| Appointment form with browser and server validation (one shared schema), including a preferred date and time (today or later, 10:00 AM to 7:00 PM Dubai time) | `src/components/sections/appointment/`, `src/lib/validation.ts`, `src/lib/booking.ts` |
 | Lead API: save lead, block duplicates, send brochure email, rate limit | `src/app/api/leads/route.ts`, `src/server/services/leads.ts` |
-| Reply detection through Resend's inbound webhook, thank-you email | `src/app/api/webhooks/resend/route.ts`, `src/server/services/replies.ts` |
+| Reply detection through Resend's inbound webhook, the reply's text stored, thank-you email | `src/app/api/webhooks/resend/route.ts`, `src/server/services/replies.ts` |
 | 30-minute follow-up scheduled in QStash, cancelled by a reply | `src/app/api/jobs/follow-up/route.ts`, `src/server/services/followUp.ts` |
 | Recovery sweep every 5 minutes | `src/app/api/jobs/sweep/route.ts`, `src/server/services/sweep.ts` |
 | Admin dashboard: leads, statuses, filters, search, history, retry | `src/app/admin/`, `src/server/services/admin.ts` |
@@ -73,7 +75,7 @@ sequenceDiagram
 1. **Form.** `POST /api/leads` checks the rate limit, validates with the same Zod schema as the browser, and saves the lead. Consent is required by the schema.
 2. **Brochure email.** Sent straight away with a link to the brochure PDF and a "Book a Consultation" button. Its Reply-To address carries a random token that identifies the lead (`reply-<token>@neakeop.resend.app`).
 3. **Follow-up scheduled.** Once the brochure is sent, the lead is marked "follow-up pending, due in 30 minutes" (the delay is set in the dashboard under **Settings**; a change applies to new leads) in MongoDB and a delayed message is published to QStash, which calls `/api/jobs/follow-up` at that time.
-4. **Reply.** Resend receives the reply and calls `/api/webhooks/resend`. The app checks the signature, skips repeated events, matches the lead by its token (or, failing that, by the sender's address), records the reply, cancels the follow-up and sends one thank-you email.
+4. **Reply.** Resend receives the reply and calls `/api/webhooks/resend`. The app checks the signature, skips repeated events, matches the lead by its token (or, failing that, by the sender's address), records the reply, cancels the follow-up and sends one thank-you email. It also fetches what the person wrote (the webhook only carries the sender and subject), removes the earlier emails their email app quoted below it, and stores it on the lead, so the care team reads "At what time can we connect?" in the dashboard. Every reply is kept, not only the first. Reading the text needs a Resend key with full access (`RESEND_INBOUND_API_KEY`); without one the reply is still recorded and the dashboard says why its text is missing.
 5. **No reply.** At the due time QStash calls the follow-up endpoint. It sends the follow-up only if it is still pending and no reply has arrived.
 6. **Safety net.** A QStash schedule calls `/api/jobs/sweep` every 5 minutes. It sends overdue follow-ups, retries failed emails and recovers emails interrupted mid-send, working only from what is stored in MongoDB.
 
@@ -110,7 +112,7 @@ Each atomic update is listed in [docs/DATA_MODEL.md](docs/DATA_MODEL.md#state-ch
 | Module | Who | What |
 |---|---|---|
 | **Leads** | Admin, Staff | Summary cards that double as filters, search, status of every email, activity timeline, one-click retry. Refreshes itself every 30 seconds |
-| **Website content** | Admin | Edit the headings and cards of the Services, Specialists and Health insights sections, and upload images |
+| **Website content** | Admin | Edit the headings and cards of the Services, Specialists and Health insights sections in English and Arabic, upload images, replace the English and Arabic brochures |
 | **Team** | Admin | Invite by email, Admin or Staff role, optional username, deactivate and reactivate |
 | **Settings** | Admin | Follow-up delay (1 minute to 24 hours, standard 30), with who changed what and when |
 
@@ -121,8 +123,22 @@ Each atomic update is listed in [docs/DATA_MODEL.md](docs/DATA_MODEL.md#state-ch
 - Every field has a character limit sized to the Figma layout, checked in the editor and again on the server. "Restore original" brings back the design's content.
 - **Images:** pick one from the site's own library (`public/images`) or **upload** one (JPG, PNG, WebP or AVIF, up to 4 MB). Uploads are stored in **Vercel Blob**, because Vercel's file system is read-only. Both kinds are resized and compressed per screen by `next/image`. (Images are never part of the JavaScript bundle; storage is needed for uploads, not for page weight.)
 - **How an upload works:** the browser asks `/api/admin/upload` for a short-lived token (admins only, 20 per 10 minutes, images up to 4 MB in the `content/` folder), sends the file **straight to Blob** (it never passes through a function, which has a ~4.5 MB request limit), then the server checks the stored file's real type and size before adding it to the library. An uploaded image can only be deleted when no section uses it. All storage code is in `src/server/media.ts` and the upload route, so another provider (R2, S3) would only change those two files.
+- **Arabic:** an **English / العربية** switch above the fields. The Arabic tab edits the same cards right to left, with the English text shown as a hint in each empty field. An empty Arabic field shows the English text on the Arabic page, and is flagged ("Arabic missing" on the card, a count on the tab and on the overview), so a half-finished translation never leaves a blank on the site. Images, order and hidden cards are shared by both languages; one save publishes both; "Restore original" restores both.
+- **Brochure:** **Website content → Brochure** has one brochure per language (English / العربية switch). It shows the current PDF with a preview, takes a new one (PDF, up to 10 MB, same upload flow in a separate `brochure/` folder) and can restore the default. Before switching, the server checks the stored file really is a PDF (type, size and its `%PDF-` header) and deletes it if not; the replaced file is deleted too. Every link (the brochure email, header, footer, search) points to `/brochure.pdf` (English) or `/brochure.pdf?lang=ar` (Arabic), a route that redirects to the current file, so a new brochure also reaches people who received the email earlier.
 
 **Settings replace an environment variable.** The follow-up delay used to be `FOLLOW_UP_DELAY_MINUTES`, which needed a redeploy to change. It now lives in MongoDB and is read when each brochure is sent, so a change applies to new leads at once, and leads already waiting keep the time they were given.
+
+## English and Arabic
+
+The landing page, form, emails and brochure exist in English and Arabic. The dashboard stays in English (the care team's working language) and shows each lead's language.
+
+- **Addresses:** `/en` and `/ar`, both prebuilt static pages. `/` (and any address without a language) redirects to the language chosen before (a cookie set by the header's language switch), otherwise to the browser's language, otherwise English (`src/proxy.ts`). Each page lists the other as its `hreflang` alternate for search engines.
+- **Text lives in the code base,** in `src/messages/en.json` and `src/messages/ar.json`: one file per language with the same keys, and no translation service or library. TypeScript checks that `ar.json` has every key of `en.json`, so a missing translation fails the build. To change a text, edit both files; to add one, add the key to both. The sections editable in the dashboard keep their Arabic in MongoDB next to the English (see [Dashboard](#dashboard)).
+- **The Arabic text was drafted for this assessment (Modern Standard Arabic) and should be reviewed by a native speaker** before it goes to real patients, especially the medical service names.
+- **Right to left:** `<html lang="ar" dir="rtl">` mirrors the layout. Components use logical spacing and positions (`ms-`/`me-`, `start-`/`end-`) instead of left and right, so the same markup serves both directions; arrows, carousels (including keyboard arrows), the menu panel and the scrolling chips run the other way. Phone numbers, email fields and figures such as "14+" stay left to right.
+- **Arabic type:** IBM Plex Sans Arabic (a close match to the design's clean sans-serif), loaded only on Arabic pages, with no letter-spacing or capitals (both break Arabic script) and taller lines for Arabic letter shapes. Figma has no Arabic design, so this follows common Arabic web practice.
+- **Form and emails:** validation messages and server answers are in the page's language. The form sends its language with the lead, which is saved on it (`locale`), and every email to that person (brochure, follow-up, thank-you) is written in it and laid out right to left in Arabic, with links to the Arabic brochure and pages. Saved values (service, location) are language-neutral keys, so a lead looks the same in the dashboard whatever language it came in. Arabic-Indic digits typed in the phone field are accepted.
+- **Brochure:** `npm run make:brochure` builds both PDFs from the same layout and the same text files (`public/files/jac-brochure.pdf` and `jac-brochure-ar.pdf`).
 
 ## Technology choices
 
@@ -165,11 +181,12 @@ Locally, everything the app sends out works: saving leads, the brochure email, d
 | `EMAIL_FROM` | Yes | Sender on a verified domain, e.g. `Jumeirah American Clinic <care@fahad-dev.site>` |
 | `INBOUND_DOMAIN` | Yes, for replies | Resend receiving domain, e.g. `neakeop.resend.app`. Used in each lead's Reply-To address |
 | `RESEND_WEBHOOK_SECRET` | Yes, for replies | Signing secret of the Resend webhook (`whsec_…`) |
+| `RESEND_INBOUND_API_KEY` | For reply text | A second Resend key with **Full access**, used only to read the text of replies. Without it the sending key is tried, which Resend refuses, so replies are recorded without their text |
 | `QSTASH_URL` | Yes | QStash region URL, e.g. `https://qstash-eu-central-1.upstash.io` |
 | `QSTASH_TOKEN` | Yes | Lets the app schedule messages |
 | `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Yes | Verify that callbacks really come from QStash |
 | `APP_URL` | Yes | Public site URL: used for links in emails and as the address QStash calls |
-| `BLOB_READ_WRITE_TOKEN` | For image uploads | Vercel Blob store token, added automatically when a Blob store is connected to the Vercel project. Without it, the editor offers the image library only |
+| `BLOB_READ_WRITE_TOKEN` | For uploads | Vercel Blob store token, added automatically when a Blob store is connected to the Vercel project. Without it, the editor offers the image library only and the default brochure is used |
 | `CRON_SECRET` | No | Allows running the sweep by hand: `GET /api/jobs/sweep` with `Authorization: Bearer <secret>` |
 
 All variables are checked on first use; a missing one fails with its name (never its value).
@@ -180,7 +197,7 @@ All variables are checked on first use; a missing one fails with its name (never
 2. Add every variable above in **Vercel → Settings → Environment Variables** (Production).
 3. **MongoDB Atlas → Network Access:** allow `0.0.0.0/0` (Vercel has no fixed IP addresses on the free plan; access is still protected by the database credentials).
 4. **Resend:** verify your sending domain; note the receiving domain under **Emails → Receiving**; add a webhook for `email.received` pointing to `https://<your-site>/api/webhooks/resend` and copy its signing secret.
-5. **Vercel → Storage → Create → Blob** (public access), connected to the project, for image uploads. This adds `BLOB_READ_WRITE_TOKEN`.
+5. **Vercel → Storage → Create → Blob** (public access), connected to the project, for image and brochure uploads. This adds `BLOB_READ_WRITE_TOKEN`.
 6. Deploy, then run `npm run setup:sweep` once to create the sweep schedule.
 7. Create the first admin with `npm run seed` (it writes to the same database the live site uses). Use a real email address, so that "Forgot password?" can reach it. Invite everyone else from **Team** in the dashboard.
 
@@ -194,13 +211,15 @@ On the live site (with the follow-up delay at its standard 30 minutes in **Setti
 4. **Rate limit.** Submit 4 times within a minute: the fourth is refused with a "please wait" message.
 5. **Dashboard.** Filter by status, search by name, email or phone, open a lead to see its timeline. A failed email shows a **Retry now** button.
 6. **Sign-in security.** 5 wrong passwords lock the account for 30 seconds. "Forgot password?" emails a one-time reset link.
-7. **Website content.** In **Website content → Services**, change the heading or hide a service, save, and reload the home page: the change is there. Use **Change image → Upload an image** to put your own photo on a card. **Restore original** puts the design back.
+7. **Website content.** In **Website content → Services**, change the heading or hide a service, save, and reload the home page: the change is there. Use **Change image → Upload an image** to put your own photo on a card. **Restore original** puts the design back. Under **Brochure**, upload a PDF and open the brochure link in the footer: it opens the new file. Switch the editor to **العربية** to edit the Arabic page.
 8. **Settings.** Set the follow-up delay to 2 minutes to try the no-reply path quickly; the change history records it. Set it back to 30 afterwards.
 9. **Team and roles** (admin login). Open **Team**, invite your own email address as **Staff**, and set the password from the email. Signed in as staff, only Leads is in the menu, and opening `/admin/team`, `/admin/content` or `/admin/settings` returns you to the leads list. Deactivating that account signs it out at once.
+10. **Arabic.** Open `/ar` (or use the **العربية** switch in the header): the page is in Arabic, right to left. Submit the form there: the errors and confirmation are in Arabic, the brochure email arrives in Arabic with the Arabic brochure, and the dashboard marks the lead **AR**.
+11. **Preferred time and reply text.** The form only offers today or a later date (up to 3 months) and times from 10:00 AM to 7:00 PM; today, times that have passed are greyed out. The chosen time is in the brochure email and on the lead. Reply "At what time can we connect?" to the brochure email: the lead page shows the message under **Replies**.
 
 ## Mocked and placeholder parts
 
-- **Brochure:** `public/brochure.pdf` is a one-page dummy, generated by `scripts/make-brochure.mjs`, linked from the email (not attached).
+- **Brochure:** the default brochures (`public/files/jac-brochure.pdf` and the Arabic `jac-brochure-ar.pdf`) are a 4-page sample in the site's design, built from the page content with `npm run make:brochure` (HTML printed to PDF by Chrome). It is marked as a sample, not an official clinic publication. The email links to it (not attached), and an admin can replace it from the dashboard.
 - **"Book a Consultation" and pages outside the brief** (articles, leadership, insurance, privacy policy) link to `/coming-soon`.
 - **Video:** a CC0 sample clip hosted by MDN stands in for a clinic video.
 - **Social links:** point to each platform's home page.
@@ -214,7 +233,7 @@ On the live site (with the follow-up delay at its standard 30 minutes in **Setti
 - **Video:** the modal closes with the close button, the Escape key or a click outside, and focus returns to the play button. The clip is a placeholder (see below).
 - **How we care:** the three steps are clickable. The option chips scroll in two directions, pause on hover or focus, and can be selected. The date selector shows the next three weeks, with past days disabled.
 - **Form:** inline error messages, a loading state, and clear success and failure messages. A hidden "honeypot" field catches spam bots.
-- **Footer:** newsletter signup with validation and confirmation, a click-to-call phone number, and a "Download Brochure" link to a dummy PDF.
+- **Footer:** newsletter signup with validation and confirmation, a click-to-call phone number, and a "Download Brochure" link to the brochure PDF.
 - **Motion:** hero entrance, scroll reveals with a stagger, count-up statistics, image zoom and arrow movement on hover, and a vertical photo slideshow beside the form. All motion stops when the visitor's system requests reduced motion.
 
 ## Mobile layout decisions

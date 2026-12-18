@@ -4,15 +4,17 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import Image from "next/image";
 import { WELCOME_VIDEO_SRC } from "@/data/content";
+import { useI18n } from "@/i18n/client";
 
 /**
  * Video thumbnail with a play button. The modal closes with the close button, the Escape key
  * or a click outside (all handled by Radix Dialog), and focus returns to the play button.
  */
 export function VideoModal() {
+  const { t } = useI18n();
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="group relative block aspect-[678/296] w-full overflow-hidden rounded-[10px] bg-[#ffe0e0] text-left max-sm:aspect-[16/10]">
+      <Dialog.Trigger className="group relative block aspect-[678/296] w-full overflow-hidden rounded-[10px] bg-[#ffe0e0] text-start max-sm:aspect-[16/10]">
         <Image
           src="/images/welcome-video.webp"
           alt=""
@@ -20,7 +22,7 @@ export function VideoModal() {
           sizes="(min-width: 1440px) 678px, (min-width: 1024px) 50vw, 100vw"
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-        <span className="sr-only">Play video: a tour of Jumeirah American Clinic</span>
+        <span className="sr-only">{t.video.play}</span>
         <span
           aria-hidden="true"
           className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white transition-transform duration-300 ease-out group-hover:scale-110"
@@ -36,9 +38,9 @@ export function VideoModal() {
       <Dialog.Portal>
         <Dialog.Overlay className="overlay-fade fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm" />
         <Dialog.Content className="modal-pop fixed left-1/2 top-1/2 z-[100] w-[min(92vw,960px)] -translate-x-1/2 -translate-y-1/2">
-          <Dialog.Title className="sr-only">Welcome to Jumeirah American Clinic</Dialog.Title>
+          <Dialog.Title className="sr-only">{t.video.title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Placeholder video. Press Escape or the close button to return to the page.
+            {t.video.description}
           </Dialog.Description>
           <div className="overflow-hidden rounded-xl bg-black shadow-2xl">
             <video
@@ -50,12 +52,12 @@ export function VideoModal() {
               preload="none"
               className="aspect-video w-full"
             >
-              Your browser does not support embedded video.
+              {t.video.unsupported}
             </video>
           </div>
           <Dialog.Close
-            aria-label="Close video"
-            className="absolute -top-14 right-0 grid size-11 place-items-center rounded-full bg-white text-black transition-transform hover:scale-105"
+            aria-label={t.video.close}
+            className="absolute -top-14 end-0 grid size-11 place-items-center rounded-full bg-white text-black transition-transform hover:scale-105"
           >
             <X aria-hidden="true" className="size-5" />
           </Dialog.Close>

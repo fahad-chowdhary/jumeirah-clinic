@@ -1,9 +1,14 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/i18n/client";
 
 const DAY = 24 * 60 * 60 * 1000;
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
+// Arabic dates keep Western digits, as on the rest of the page.
+const DATE_FORMATS = {
+  en: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }),
+  ar: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }),
+};
 
 /** Midnight today in the browser; null during server rendering, so the two never disagree. */
 const noopSubscribe = () => () => {};
@@ -19,6 +24,8 @@ const noDateOnServer = () => null;
  * The grid fades at its edges like the Figma card.
  */
 export function DateSelector() {
+  const { locale, t } = useI18n();
+  const longDate = DATE_FORMATS[locale];
   const today = useSyncExternalStore(noopSubscribe, todayInBrowser, noDateOnServer);
   const [picked, setPicked] = useState<number | null>(null);
   // Until the visitor picks a day, preselect three days from today, as the Figma card shows a chosen date.
@@ -40,7 +47,7 @@ export function DateSelector() {
       <div
         className="mx-auto grid max-w-[22rem] grid-cols-7 gap-[6px] lg:[&>*:nth-child(n+15)]:hidden [mask-image:radial-gradient(ellipse_80%_100%_at_50%_0%,#000_45%,transparent_95%)]"
         role="radiogroup"
-        aria-label="Choose a preferred day"
+        aria-label={t.care.dayLabel}
       >
         {days.length === 0
           ? Array.from({ length: 21 }, (_, i) => <span key={i} className="aspect-square min-h-9 rounded-md bg-white/60" />)
@@ -54,7 +61,7 @@ export function DateSelector() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={`${longDate.format(d)}${past ? ", unavailable" : ""}`}
+                  aria-label={past ? `${longDate.format(d)}${locale === "ar" ? "، " : ", "}${t.care.unavailable}` : longDate.format(d)}
                   disabled={past}
                   onClick={() => setPicked(time)}
                   className={`grid aspect-square min-h-9 place-items-center rounded-md font-body text-sm font-semibold transition-[background-color,color,transform,box-shadow] duration-200 ${
@@ -73,7 +80,7 @@ export function DateSelector() {
       <p className="sr-only" aria-live="polite">
         {selected !== null && (
           <>
-            Selected: <span className="font-semibold text-black">{longDate.format(new Date(selected))}</span>
+            {t.care.selected} <span className="font-semibold text-black">{longDate.format(new Date(selected))}</span>
           </>
         )}
       </p>

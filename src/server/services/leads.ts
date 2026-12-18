@@ -1,7 +1,9 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { Types } from "mongoose";
-import { LOCATION_OPTIONS, SERVICE_OPTIONS } from "@/data/content";
+import { isLocale, type Locale } from "@/i18n/config";
+import { locationLabel, serviceTitle } from "@/i18n/messages";
+import { formatSlot, formatSlotDate, formatSlotTime, slotInstant } from "@/lib/booking";
 import type { LeadInput } from "@/lib/validation";
 import { connectDb, isDuplicateKeyError } from "../db";
 import { initialEmail } from "../email/templates";
@@ -9,10 +11,12 @@ import { sendEmail } from "../email/send";
 import { appUrl } from "../env";
 import { activity, Lead } from "../models/Lead";
 import { scheduleFollowUp } from "./followUp";
-import { firstNameOf, labelOf, replyAddress } from "./shared";
+import { firstNameOf, replyAddress } from "./shared";
 
 export type SubmitResult = { leadId: string; firstName: string; duplicate: boolean };
 
+/** "Sat, 20 Dec 2026 at 2:30 PM" (English, for the dashboard history). */
+const slotLabel = (date: string, time: string) => `${formatSlotDate(date)} at ${formatSlotTime(time)}`;
 
 /**
  * Saves a form submission.
@@ -24,7 +28,7 @@ export type SubmitResult = { leadId: string; firstName: string; duplicate: boole
  * unique index and is treated as a repeat. The database decides, so there is no gap between a
  * "check" and a "save" for a second request to slip through.
  */
-export async function submitLead(input: LeadInput): Promise<SubmitResult> {
+export async function submitLead(input: LeadInput, locale: Locale = "en"): Promise<SubmitResult> {
   await connectDb();
   const now = new Date();
 
@@ -36,9 +40,19 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
       service: input.service,
       location: input.location,
       message: input.message,
+      preferredDate: input.preferredDate,
+      preferredTime: input.preferredTime,
+      preferredAt: slotInstant(input.preferredDate, input.preferredTime),
+      locale,
       consent: { given: true, at: now },
       replyToken: randomBytes(12).toString("hex"),
-      activity: [activity("lead_created", `Form submitted: ${labelOf(SERVICE_OPTIONS, input.service)}`, now)],
+      activity: [
+        activity(
+          "lead_created",
+          `Form submitted: ${serviceTitle(input.service)}, preferred ${slotLabel(input.preferredDate, input.preferredTime)}${locale === "ar" ? " (Arabic site)" : ""}`,
+          now,
+        ),
+      ],
     });
     await sendInitialEmail(lead._id);
     return { leadId: lead._id.toString(), firstName: firstNameOf(lead.fullName), duplicate: false };
@@ -52,11 +66,23 @@ export async function submitLead(input: LeadInput): Promise<SubmitResult> {
     .filter(Boolean)
     .join(" and ");
 
+  // The latest request is the one to act on, so the new preferred time replaces the old one.
   const existing = await Lead.findOneAndUpdate(
     { _id: match._id },
     {
+      $set: {
+        preferredDate: input.preferredDate,
+        preferredTime: input.preferredTime,
+        preferredAt: slotInstant(input.preferredDate, input.preferredTime),
+      },
       $inc: { submissions: 1 },
-      $push: { activity: activity("duplicate_submission", `Form submitted again with the same ${matchedOn}`, now) },
+      $push: {
+        activity: activity(
+          "duplicate_submission",
+          `Form submitted again with the same ${matchedOn}, preferred ${slotLabel(input.preferredDate, input.preferredTime)}`,
+          now,
+        ),
+      },
     },
     { returnDocument: "after" },
   );
@@ -94,11 +120,14 @@ export async function sendInitialEmail(leadId: Types.ObjectId | string): Promise
   );
   if (!claimed) return false; // already sent, or another request is sending it
 
+  const locale = isLocale(claimed.locale) ? claimed.locale : "en";
   const email = initialEmail({
+    locale,
     appUrl: appUrl(),
     firstName: firstNameOf(claimed.fullName),
-    serviceLabel: labelOf(SERVICE_OPTIONS, claimed.service),
-    locationLabel: labelOf(LOCATION_OPTIONS, claimed.location),
+    serviceLabel: serviceTitle(claimed.service, locale),
+    locationLabel: locationLabel(claimed.location, locale),
+    preferred: formatSlot(claimed.preferredDate, claimed.preferredTime, locale),
   });
 
   try {

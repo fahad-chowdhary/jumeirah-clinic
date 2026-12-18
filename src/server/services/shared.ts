@@ -3,9 +3,6 @@ import { env } from "../env";
 
 export const firstNameOf = (fullName: string) => fullName.trim().split(/\s+/)[0];
 
-export const labelOf = (options: readonly { value: string; label: string }[], value: string) =>
-  options.find((o) => o.value === value)?.label ?? value;
-
 export const REPLY_PREFIX = "reply-";
 
 /** Reply-To address that identifies the lead, e.g. reply-3f9a…@xxxx.resend.app. */

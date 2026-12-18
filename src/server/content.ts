@@ -1,12 +1,22 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-import { type ContentItem, type SectionContent, type SectionDef, type SectionKey, SECTIONS } from "@/lib/siteContent";
+import { type ContentItem, type HeaderTranslation, type ItemTranslation, type SectionContent, type SectionDef, type SectionKey, SECTIONS } from "@/lib/siteContent";
 import { connectDb } from "./db";
 import { isAllowedImage } from "./media";
 import { SiteContent } from "./models/SiteContent";
 
 export const contentTag = (key: SectionKey) => `content:${key}`;
+
+/** Keeps only non-empty strings of the given keys. */
+function pick<K extends string>(source: Partial<Record<K, unknown>> | null | undefined, keys: readonly K[]): Partial<Record<K, string>> {
+  const out: Partial<Record<K, string>> = {};
+  for (const key of keys) {
+    const value = source?.[key];
+    if (typeof value === "string" && value.trim()) out[key] = value;
+  }
+  return out;
+}
 
 /** Only plain, known fields leave this module (no Mongo internals in the page or the cache). */
 function clean(def: SectionDef, stored: Partial<SectionContent> | null): SectionContent {
@@ -19,11 +29,18 @@ function clean(def: SectionDef, stored: Partial<SectionContent> | null): Section
     ...(item.author ? { author: item.author } : {}),
     image: item.image,
     visible: item.visible !== false,
+    ar: pick<keyof ItemTranslation>(item.ar, ["title", "text", "author"]),
   }));
   if (def.fixedItems) {
-    // Services: keep the stored order and edits, but names stay fixed, and a service is never lost.
+    // Services: keep the stored order and edits, but names stay fixed in both languages, and a
+    // service is never lost.
     const known = new Map(def.defaults.items.map((item) => [item.slug, item]));
-    items = items.filter((item) => item.slug && known.has(item.slug)).map((item) => ({ ...item, title: known.get(item.slug)!.title }));
+    items = items
+      .filter((item) => item.slug && known.has(item.slug))
+      .map((item) => {
+        const original = known.get(item.slug)!;
+        return { ...item, title: original.title, ar: { ...item.ar, title: original.ar?.title } };
+      });
     for (const original of def.defaults.items) if (!items.some((item) => item.slug === original.slug)) items.push(original);
   }
   return {
@@ -31,6 +48,7 @@ function clean(def: SectionDef, stored: Partial<SectionContent> | null): Section
     heading: stored.heading ?? def.defaults.heading,
     ...(def.header.intro ? { intro: stored.intro ?? def.defaults.intro } : {}),
     items,
+    ar: pick<keyof HeaderTranslation>(stored.ar, def.header.intro ? ["eyebrow", "heading", "intro"] : ["eyebrow", "heading"]),
   };
 }
 
@@ -74,6 +92,10 @@ const text = (field: { label: string; max: number; optional?: boolean }) =>
     ? z.string().trim().max(field.max, `${field.label}: at most ${field.max} characters.`).optional().transform((v) => v || undefined)
     : z.string().trim().min(1, `${field.label} can't be empty.`).max(field.max, `${field.label}: at most ${field.max} characters.`);
 
+/** Arabic fields are optional: an empty one shows the English text on the Arabic page. */
+const arabic = (field: { label: string; max: number }) =>
+  z.string().trim().max(field.max, `${field.label} (Arabic): at most ${field.max} characters.`).optional().transform((v) => v || undefined);
+
 /** Builds the validator for one section from its definition. */
 function schemaFor(def: SectionDef) {
   const item = z.object({
@@ -84,11 +106,25 @@ function schemaFor(def: SectionDef) {
     author: def.fields.author ? text(def.fields.author) : z.undefined().optional(),
     image: z.string().min(1).max(500),
     visible: z.boolean(),
+    ar: z
+      .object({
+        title: def.fields.title.readOnly ? z.string().optional() : arabic(def.fields.title),
+        text: def.fields.text ? arabic(def.fields.text) : z.undefined().optional(),
+        author: def.fields.author ? arabic(def.fields.author) : z.undefined().optional(),
+      })
+      .optional(),
   });
   return z.object({
     eyebrow: text(def.header.eyebrow),
     heading: text(def.header.heading),
     intro: def.header.intro ? text(def.header.intro) : z.undefined().optional(),
+    ar: z
+      .object({
+        eyebrow: arabic(def.header.eyebrow),
+        heading: arabic(def.header.heading),
+        intro: def.header.intro ? arabic(def.header.intro) : z.undefined().optional(),
+      })
+      .optional(),
     items: z
       .array(item)
       .max(def.maxItems, `At most ${def.maxItems} ${def.itemLabel}s.`)

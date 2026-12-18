@@ -1,13 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, CircleAlert, CircleCheck, Info, LoaderCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { CalendarDays, ChevronDown, CircleAlert, CircleCheck, Clock, Info, LoaderCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type FieldError } from "react-hook-form";
 import { Arrow } from "@/components/ui/Arrow";
-import { LOCATION_OPTIONS, SERVICE_OPTIONS } from "@/data/content";
+import { LOCATION_VALUES, SERVICE_SLUGS } from "@/data/content";
+import { useI18n } from "@/i18n/client";
+import { localePath } from "@/i18n/config";
+import { bookingWindow, formatSlotTime, isFutureSlot, TIME_SLOTS } from "@/lib/booking";
 import { SELECT_SERVICE_EVENT } from "@/lib/serviceEvents";
-import { leadSchema, type LeadFormValues, type LeadInput } from "@/lib/validation";
+import { createLeadSchema, type LeadFormValues, type LeadInput } from "@/lib/validation";
 
 type Status =
   | { state: "idle" }
@@ -20,6 +23,8 @@ const EMPTY: LeadFormValues = {
   email: "",
   service: "" as LeadFormValues["service"],
   location: "" as LeadFormValues["location"],
+  preferredDate: "",
+  preferredTime: "",
   message: "",
   consent: false as unknown as true,
   website: "",
@@ -28,7 +33,7 @@ const EMPTY: LeadFormValues = {
 function FieldMessage({ id, error }: { id: string; error?: FieldError }) {
   if (!error?.message) return null;
   return (
-    <p id={id} className="mt-1.5 flex items-center gap-1.5 pl-1 text-sm text-error">
+    <p id={id} className="mt-1.5 flex items-center gap-1.5 ps-1 text-sm text-error">
       <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
       {error.message}
     </p>
@@ -36,6 +41,9 @@ function FieldMessage({ id, error }: { id: string; error?: FieldError }) {
 }
 
 export function AppointmentForm() {
+  const { locale, t } = useI18n();
+  const f = t.form;
+  const leadSchema = useMemo(() => createLeadSchema(f.errors), [f.errors]);
   const [status, setStatus] = useState<Status>({ state: "idle" });
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -43,7 +51,10 @@ export function AppointmentForm() {
   const {
     register,
     handleSubmit,
+    watch,
     setValue,
+    getValues,
+    trigger,
     setError,
     reset,
     formState: { errors, isSubmitting },
@@ -57,7 +68,7 @@ export function AppointmentForm() {
   useEffect(() => {
     const onSelect = (e: Event) => {
       const slug = (e as CustomEvent<string>).detail;
-      if (SERVICE_OPTIONS.some((o) => o.value === slug)) {
+      if ((SERVICE_SLUGS as readonly string[]).includes(slug)) {
         setValue("service", slug as LeadFormValues["service"], { shouldValidate: true });
       }
     };
@@ -69,13 +80,34 @@ export function AppointmentForm() {
     if (status.state === "success") successRef.current?.focus();
   }, [status.state]);
 
+  // Bookable dates depend on the current time at the clinic. The page is prebuilt, so they are
+  // worked out in the browser, and again every minute so a form left open stays correct.
+  const [clock, setClock] = useState<Date | null>(null);
+  useEffect(() => {
+    setClock(new Date());
+    const timer = window.setInterval(() => setClock(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const dateRange = clock ? bookingWindow(clock) : null;
+  const chosenDate = watch("preferredDate");
+
+  // Changing the date can make the chosen time impossible (a time already past today): clear it.
+  useEffect(() => {
+    const time = getValues("preferredTime");
+    if (chosenDate && time && clock && !isFutureSlot(chosenDate, time, clock)) {
+      setValue("preferredTime", "" as LeadFormValues["preferredTime"]);
+      void trigger("preferredTime");
+    }
+  }, [chosenDate, clock, getValues, setValue, trigger]);
+
   async function onSubmit(values: LeadInput) {
     setStatus({ state: "idle" });
     try {
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        // The language decides the error messages, the reply and the emails this person receives.
+        body: JSON.stringify({ ...values, locale }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
@@ -88,7 +120,7 @@ export function AppointmentForm() {
         for (const [field, messages] of Object.entries(data.fieldErrors)) {
           if (messages?.[0]) setError(field as keyof LeadFormValues, { message: messages[0] }, { shouldFocus: true });
         }
-        setStatus({ state: "error", message: "Please check the highlighted fields." });
+        setStatus({ state: "error", message: f.checkFields });
         return;
       }
       if (!res.ok) throw new Error(data.message);
@@ -96,15 +128,13 @@ export function AppointmentForm() {
       setStatus({
         state: "success",
         duplicate: data.duplicate === true,
-        message: data.message ?? "Thank you. Your request has been received and our team will contact you shortly.",
+        message: data.message ?? f.successFallback,
       });
       reset(EMPTY);
     } catch (err) {
       setStatus({
         state: "error",
-        message:
-          (err instanceof Error && err.message) ||
-          "We couldn’t send your request. Please check your connection and try again, or call 800-522823.",
+        message: (err instanceof Error && err.message) || f.networkError,
       });
     }
   }
@@ -123,7 +153,7 @@ export function AppointmentForm() {
           <CircleCheck aria-hidden="true" className="size-14 text-success" strokeWidth={1.5} />
         )}
         <h3 className="mt-5 font-heading text-[1.75rem] font-bold leading-tight">
-          {status.duplicate ? "Request already received" : "Request received"}
+          {status.duplicate ? f.duplicateTitle : f.successTitle}
         </h3>
         <p className="t-body mt-3 max-w-[26rem] text-black/80">{status.message}</p>
         <button
@@ -131,7 +161,7 @@ export function AppointmentForm() {
           onClick={() => setStatus({ state: "idle" })}
           className="link-arrow group mt-6 text-sand-deep"
         >
-          Send another request <Arrow />
+          {f.another} <Arrow />
         </button>
       </div>
     );
@@ -142,21 +172,21 @@ export function AppointmentForm() {
 
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit(onSubmit)} aria-describedby="form-intro">
-      <h3 className="font-heading text-[1.625rem] font-bold leading-none lg:text-[1.875rem]">Book your appointment</h3>
+      <h3 className="font-heading text-[1.625rem] font-bold leading-none lg:text-[1.875rem]">{f.title}</h3>
       <p id="form-intro" className="mt-2 font-body text-[1.0625rem] font-medium text-black/80 lg:text-[1.25rem]">
-        Share what you need, and we’ll help you find care.
+        {f.intro}
       </p>
 
       <div className="mt-6 grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:mt-[31px]">
         <div>
           <label htmlFor="fullName" className="t-label">
-            Full name
+            {f.fullName}
           </label>
           <input
             id="fullName"
             type="text"
             autoComplete="name"
-            placeholder="Full name"
+            placeholder={f.fullNamePlaceholder}
             aria-invalid={!!errors.fullName}
             aria-describedby={describedBy("fullName")}
             className="field mt-[7px]"
@@ -167,9 +197,10 @@ export function AppointmentForm() {
 
         <div>
           <label htmlFor="phone" className="t-label">
-            Phone number
+            {f.phone}
           </label>
-          <div className="relative mt-[7px]">
+          {/* Phone numbers read left to right in both languages, so this field always does. */}
+          <div className="relative mt-[7px]" dir="ltr">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-4 flex items-center gap-2 font-body text-base text-black/60"
@@ -189,14 +220,14 @@ export function AppointmentForm() {
             />
           </div>
           <span id="phone-hint" className="sr-only">
-            UAE number, country code +971 is added for you
+            {f.phoneHint}
           </span>
           <FieldMessage id="phone-error" error={errors.phone} />
         </div>
 
         <div className="sm:col-span-2">
           <label htmlFor="email" className="t-label">
-            Email address
+            {f.email}
           </label>
           <input
             id="email"
@@ -204,42 +235,43 @@ export function AppointmentForm() {
             autoComplete="email"
             inputMode="email"
             placeholder="you@example.com"
+            dir="ltr"
             aria-invalid={!!errors.email}
             aria-describedby={describedBy("email", "email-hint")}
             className="field mt-[7px]"
             {...register("email")}
           />
           <span id="email-hint" className="sr-only">
-            We will email your brochure and appointment details here
+            {f.emailHint}
           </span>
           <FieldMessage id="email-error" error={errors.email} />
         </div>
 
         <div>
           <label htmlFor="service" className="t-label">
-            What are you looking for?
+            {f.service}
           </label>
           <div className="relative mt-[7px]">
             <select
               id="service"
               aria-invalid={!!errors.service}
               aria-describedby={describedBy("service")}
-              className="field cursor-pointer appearance-none pr-10 invalid:text-black/50"
+              className="field cursor-pointer appearance-none pe-10 invalid:text-black/50"
               required
               {...register("service")}
             >
               <option value="" disabled>
-                Select an option
+                {f.selectOption}
               </option>
-              {SERVICE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value} className="text-black">
-                  {o.label}
+              {SERVICE_SLUGS.map((slug) => (
+                <option key={slug} value={slug} className="text-black">
+                  {t.services.items[slug].title}
                 </option>
               ))}
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
+              className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
             />
           </div>
           <FieldMessage id="service-error" error={errors.service} />
@@ -247,42 +279,105 @@ export function AppointmentForm() {
 
         <div>
           <label htmlFor="location" className="t-label">
-            Preferred location
+            {f.location}
           </label>
           <div className="relative mt-[7px]">
             <select
               id="location"
               aria-invalid={!!errors.location}
               aria-describedby={describedBy("location")}
-              className="field cursor-pointer appearance-none pr-10 invalid:text-black/50"
+              className="field cursor-pointer appearance-none pe-10 invalid:text-black/50"
               required
               {...register("location")}
             >
               <option value="" disabled>
-                Select an option
+                {f.selectOption}
               </option>
-              {LOCATION_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value} className="text-black">
-                  {o.label}
+              {LOCATION_VALUES.map((value) => (
+                <option key={value} value={value} className="text-black">
+                  {t.locations[value]}
                 </option>
               ))}
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
+              className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
             />
           </div>
           <FieldMessage id="location-error" error={errors.location} />
         </div>
 
+        <div>
+          <label htmlFor="preferredDate" className="t-label">
+            {f.date}
+          </label>
+          <div className="relative mt-[7px]">
+            <input
+              id="preferredDate"
+              type="date"
+              min={dateRange?.min}
+              max={dateRange?.max}
+              aria-invalid={!!errors.preferredDate}
+              aria-describedby={describedBy("preferredDate", "slot-hint")}
+              className="field cursor-pointer pe-10 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
+              required
+              {...register("preferredDate")}
+            />
+            <CalendarDays
+              aria-hidden="true"
+              className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
+            />
+          </div>
+          <FieldMessage id="preferredDate-error" error={errors.preferredDate} />
+        </div>
+
+        <div>
+          <label htmlFor="preferredTime" className="t-label">
+            {f.time}
+          </label>
+          <div className="relative mt-[7px]">
+            <select
+              id="preferredTime"
+              aria-invalid={!!errors.preferredTime}
+              aria-describedby={describedBy("preferredTime", "slot-hint")}
+              className="field cursor-pointer appearance-none pe-10 invalid:text-black/50"
+              required
+              {...register("preferredTime")}
+            >
+              <option value="" disabled>
+                {f.selectTime}
+              </option>
+              {TIME_SLOTS.map((time) => (
+                <option
+                  key={time}
+                  value={time}
+                  // Times already past today cannot be chosen.
+                  disabled={Boolean(clock && chosenDate && !isFutureSlot(chosenDate, time, clock))}
+                  className="text-black disabled:text-black/30"
+                >
+                  {formatSlotTime(time, locale)}
+                </option>
+              ))}
+            </select>
+            <Clock
+              aria-hidden="true"
+              className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-[#a88e78]"
+            />
+          </div>
+          <FieldMessage id="preferredTime-error" error={errors.preferredTime} />
+        </div>
+        <p id="slot-hint" className="-mt-2 ps-1 text-sm text-black/60 sm:col-span-2">
+          {f.timeHint}
+        </p>
+
         <div className="sm:col-span-2">
           <label htmlFor="message" className="t-label">
-            Message <span className="font-normal text-black/60">(optional)</span>
+            {f.message} <span className="font-normal text-black/60">{f.optional}</span>
           </label>
           <textarea
             id="message"
             rows={1}
-            placeholder="Tell us how we can help"
+            placeholder={f.messagePlaceholder}
             aria-invalid={!!errors.message}
             aria-describedby={describedBy("message")}
             className="field mt-[7px] block max-h-40 resize-none rounded-3xl [field-sizing:content]"
@@ -307,12 +402,11 @@ export function AppointmentForm() {
               {...register("consent")}
             />
             <span>
-              I agree that Jumeirah American Clinic may contact me by email and phone about this request, as described
-              in the{" "}
-              <a href="/coming-soon?page=privacy" className="underline underline-offset-2 hover:text-blue">
-                Privacy Policy
+              {f.consentBefore}{" "}
+              <a href={localePath(locale, "/coming-soon?page=privacy")} className="underline underline-offset-2 hover:text-blue">
+                {t.common.privacyPolicy}
               </a>
-              .
+              {f.consentAfter}
             </span>
           </label>
           <FieldMessage id="consent-error" error={errors.consent} />
@@ -337,11 +431,11 @@ export function AppointmentForm() {
         {isSubmitting ? (
           <>
             <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
-            Sending your request…
+            {f.sending}
           </>
         ) : (
           <>
-            Request an Appointment <Arrow />
+            {f.submit} <Arrow />
           </>
         )}
       </button>

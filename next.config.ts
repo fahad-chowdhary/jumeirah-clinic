@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/content/**" }],
   },
   partialPrefetching: true,
+  experimental: {
+    // The site has two root layouts (app/[lang] and app/admin), so unmatched URLs need their own 404 page.
+    globalNotFound: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

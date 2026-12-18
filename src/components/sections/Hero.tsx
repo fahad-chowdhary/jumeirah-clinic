@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import Image from "next/image";
 import { Arrow } from "@/components/ui/Arrow";
+import { useI18n } from "@/i18n/client";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const rise = (delay: number) => ({
@@ -12,6 +13,7 @@ const rise = (delay: number) => ({
 });
 
 export function Hero() {
+  const { t } = useI18n();
   return (
     <section
       id="top"
@@ -26,7 +28,7 @@ export function Hero() {
       >
         <Image
           src="/images/hero.webp"
-          alt="A woman resting with her eyes closed in a calm, sunlit clinic lounge"
+          alt={t.hero.imageAlt}
           fill
           preload
           fetchPriority="high"
@@ -43,24 +45,23 @@ export function Hero() {
       <div className="container-x pb-10 sm:pb-16 lg:pb-[111px]">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,634fr)_minmax(0,522fr)] lg:items-end lg:justify-between lg:gap-[92px]">
           <motion.h1 id="hero-title" className="t-display max-w-[40rem] text-balance lg:max-w-[634px]" {...rise(0.25)}>
-            A more personal approach <br className="hidden sm:block" />
-            to your health.
+            {t.hero.titleLine1} <br className="hidden sm:block" />
+            {t.hero.titleLine2}
           </motion.h1>
 
           <div>
             <motion.p className="t-body max-w-[32.625rem] text-[#fffcf2]" {...rise(0.45)}>
-              Thoughtful care, experienced specialists and advanced medical expertise—brought together around your
-              individual needs, goals and wellbeing.
+              {t.hero.text}
             </motion.p>
             <motion.div
               className="mt-6 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-[39px] lg:mt-[26px]"
               {...rise(0.6)}
             >
               <a href="#appointment" className="btn btn-white group">
-                Book an Appointment <Arrow />
+                {t.common.bookAppointment} <Arrow />
               </a>
               <a href="#specialists" className="link-arrow group justify-center text-white">
-                Meet Our Specialists <Arrow />
+                {t.common.meetSpecialists} <Arrow />
               </a>
             </motion.div>
           </div>

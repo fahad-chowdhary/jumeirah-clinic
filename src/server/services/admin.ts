@@ -1,13 +1,14 @@
 import "server-only";
 import { isValidObjectId, type QueryFilter } from "mongoose";
-import { LOCATION_OPTIONS, SERVICE_OPTIONS } from "@/data/content";
+import { isLocale, type Locale } from "@/i18n/config";
+import { locationLabel, serviceTitle } from "@/i18n/messages";
+import { formatSlot } from "@/lib/booking";
 import { requireUser } from "../auth/session";
 import { connectDb } from "../db";
 import { activity, Lead, type LeadDocument } from "../models/Lead";
 import { sendFollowUp } from "./followUp";
 import { sendInitialEmail } from "./leads";
 import { sendThankYou } from "./replies";
-import { labelOf } from "./shared";
 
 /**
  * Everything the dashboard reads or changes. Each exported function checks the session itself
@@ -59,6 +60,10 @@ export type LeadRow = {
   phone: string;
   service: string;
   location: string;
+  /** Language of the site the form was sent from. */
+  locale: Locale;
+  /** Preferred appointment, e.g. "Sun, 20 Dec 2026, 2:30 PM" (Dubai time). */
+  preferred?: string;
   submissions: number;
   createdAt: Date;
   stage: Stage;
@@ -97,8 +102,10 @@ export async function listLeads({ filter, q, page }: { filter: FilterKey; q: str
     fullName: lead.fullName,
     email: lead.email,
     phone: lead.phone,
-    service: labelOf(SERVICE_OPTIONS, lead.service),
-    location: labelOf(LOCATION_OPTIONS, lead.location),
+    service: serviceTitle(lead.service),
+    location: locationLabel(lead.location),
+    locale: (isLocale(lead.locale) ? lead.locale : "en") as Locale,
+    preferred: formatSlot(lead.preferredDate, lead.preferredTime),
     submissions: lead.submissions ?? 1,
     createdAt: lead.createdAt,
     stage: stageOf(lead),
@@ -117,8 +124,11 @@ export async function getLead(id: string) {
   return {
     ...lead,
     id: String(lead._id),
-    serviceLabel: labelOf(SERVICE_OPTIONS, lead.service),
-    locationLabel: labelOf(LOCATION_OPTIONS, lead.location),
+    serviceLabel: serviceTitle(lead.service),
+    locationLabel: locationLabel(lead.location),
+    locale: (isLocale(lead.locale) ? lead.locale : "en") as Locale,
+    preferred: formatSlot(lead.preferredDate, lead.preferredTime),
+    replyMessages: [...(lead.replyMessages ?? [])].sort((a, b) => +new Date(b.receivedAt ?? 0) - +new Date(a.receivedAt ?? 0)),
     stage: stageOf(lead),
     activity: [...(lead.activity ?? [])].sort((a, b) => +new Date(b.at) - +new Date(a.at)),
     now: Date.now(),

@@ -10,6 +10,8 @@ import { checkCredentials } from "@/server/auth/login";
 import { MIN_PASSWORD_LENGTH, requestPasswordReset, resetPassword } from "@/server/auth/passwordReset";
 import { createSession, destroySession, requireAdmin } from "@/server/auth/session";
 import { contentTag, resetSection, saveSection } from "@/server/content";
+import { isLocale } from "@/i18n/config";
+import { registerBrochure, restoreDefaultBrochure } from "@/server/brochure";
 import { deleteMedia, type MediaResult, registerUpload } from "@/server/media";
 import { SETTING_LIMITS, saveSettings } from "@/server/settings";
 import { clientKey, rateLimit } from "@/server/rateLimit";
@@ -235,4 +237,23 @@ export async function deleteUploadAction(id: string): Promise<{ ok: boolean; mes
   await requireAdmin();
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/.test(id)) return { ok: false, message: "Image not found." };
   return deleteMedia(id);
+}
+
+// ---- Brochure (admins only) ----
+
+export async function registerBrochureAction(url: string, filename: string, locale: unknown): Promise<{ ok: boolean; message: string }> {
+  const admin = await requireAdmin();
+  if (typeof url !== "string" || typeof filename !== "string" || url.length > 500) return { ok: false, message: "Invalid upload." };
+  if (!isLocale(locale)) return { ok: false, message: "Unknown language." };
+  const result = await registerBrochure(url, filename, admin.name, locale);
+  refresh();
+  return result;
+}
+
+export async function restoreBrochureAction(locale: unknown): Promise<{ ok: boolean; message: string }> {
+  const admin = await requireAdmin();
+  if (!isLocale(locale)) return { ok: false, message: "Unknown language." };
+  const result = await restoreDefaultBrochure(admin.name, locale);
+  refresh();
+  return result;
 }

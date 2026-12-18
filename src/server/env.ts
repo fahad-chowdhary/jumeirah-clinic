@@ -8,6 +8,11 @@ import { z } from "zod";
 const schema = z.object({
   MONGODB_URI: z.string().startsWith("mongodb", "must be a MongoDB connection string"),
   RESEND_API_KEY: z.string().startsWith("re_", "must be a Resend API key"),
+  /**
+   * Optional Resend key with full access, used only to read the text of replies (the received
+   * emails API). Without it RESEND_API_KEY is tried; a sending-only key cannot read them.
+   */
+  RESEND_INBOUND_API_KEY: z.string().startsWith("re_", "must be a Resend API key").optional(),
   EMAIL_FROM: z.string().min(3),
   /** Domain for reply addresses, e.g. xxxx.resend.app. Until set, replies are not tracked. */
   INBOUND_DOMAIN: z.string().min(3).optional(),

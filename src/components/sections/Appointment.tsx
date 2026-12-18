@@ -1,8 +1,10 @@
 import { Reveal } from "@/components/ui/Reveal";
+import { getT } from "@/i18n/server";
 import { AppointmentForm } from "./appointment/AppointmentForm";
 import { ImagePanel } from "./appointment/ImagePanel";
 
-export function Appointment() {
+export async function Appointment() {
+  const { t } = await getT();
   return (
     <section id="appointment" aria-labelledby="appointment-title" className="pb-16 sm:pb-20 lg:pb-[134px]">
       <div className="container-x">
@@ -13,8 +15,8 @@ export function Appointment() {
           <div className="grid gap-8 lg:grid-cols-[minmax(0,638fr)_minmax(0,405fr)] lg:justify-between lg:gap-[71px]">
             <div>
               <h2 id="appointment-title" className="on-dark px-3 font-heading text-[2.125rem] font-medium leading-[0.98] text-white sm:px-0 lg:text-[3.125rem]">
-                Your health journey <br className="hidden sm:block" />
-                starts here.
+                {t.appointment.titleLine1} <br className="hidden sm:block" />
+                {t.appointment.titleLine2}
               </h2>
               <div className="mt-8 rounded-[20px] bg-white px-5 py-7 sm:px-[30px] sm:py-[38px] lg:mt-[35px]">
                 <AppointmentForm />

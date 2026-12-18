@@ -3,36 +3,40 @@
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useState } from "react";
-import { CARE_STEPS } from "@/data/content";
+import { CARE_STEP_ICONS } from "@/data/content";
+import { useI18n } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /** Three-step card: each icon is a button that shows its step's text. */
 export function CareSteps() {
+  const { t } = useI18n();
+  const steps = t.care.steps;
   const [active, setActive] = useState(0);
-  const step = CARE_STEPS[active];
+  const step = steps[active];
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center" role="tablist" aria-label="How your care works">
-        {CARE_STEPS.map((s, i) => (
-          <div key={s.title} className="flex flex-1 items-center last:flex-none">
+      <div className="flex items-center" role="tablist" aria-label={t.care.stepsTabs}>
+        {steps.map((s, i) => (
+          <div key={i} className="flex flex-1 items-center last:flex-none">
             <button
               type="button"
               role="tab"
               id={`care-step-${i}`}
               aria-selected={i === active}
               aria-controls="care-step-panel"
-              aria-label={`Step ${i + 1}: ${s.title.replace(/\.$/, "")}`}
+              aria-label={format(t.care.stepLabel, { n: i + 1, title: s.title.replace(/\.$/, "") })}
               onClick={() => setActive(i)}
               className={`relative grid size-14 shrink-0 place-items-center rounded-full bg-white transition-[box-shadow,transform] duration-300 hover:scale-105 ${
                 i === active ? "shadow-[0_0_0_2px_var(--color-blue)]" : ""
               }`}
             >
-              <Image src={s.icon} alt="" width={40} height={40} className="size-10" />
+              <Image src={CARE_STEP_ICONS[i]} alt="" width={40} height={40} className="size-10" />
             </button>
-            {i < CARE_STEPS.length - 1 && (
+            {i < steps.length - 1 && (
               <span aria-hidden="true" className="mx-2.5 h-px flex-1 overflow-hidden bg-black/15">
                 <span
-                  className={`block h-full origin-left bg-blue transition-transform duration-500 ${
+                  className={`block h-full origin-left bg-blue rtl:origin-right transition-transform duration-500 ${
                     i < active ? "scale-x-100" : "scale-x-0"
                   }`}
                 />

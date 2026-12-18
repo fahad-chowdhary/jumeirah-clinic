@@ -1,213 +1,68 @@
 /**
- * Landing page content. Text is taken from the Figma design; changes made for the
- * brief's "Typography and content refinement" are marked "refined" and listed in the README.
+ * Structure of the landing page: slugs, images, links and numbers. All visible text lives in
+ * src/messages/en.json and ar.json (one file per language). This file has no text, so client
+ * components can import it without pulling a dictionary into the browser bundle.
  */
 
 export const CONTACT = {
   phoneDisplay: "800-522823",
   phoneHref: "tel:800522823",
-  brochureHref: "/brochure.pdf",
   mohLicence: "Q7CVRMJP-060826",
 } as const;
 
 /** Placeholder clip (CC0, hosted by MDN). The brief allows a placeholder video. */
-export const WELCOME_VIDEO_SRC =
-  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+export const WELCOME_VIDEO_SRC = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
-export type ServiceSlug =
-  | "womens-health"
-  | "mens-health"
-  | "general-medicine"
-  | "wellness"
-  | "fibroid";
+/** Services are fixed: their slugs are stored on every lead and drive the form and emails. */
+export const SERVICE_SLUGS = ["womens-health", "mens-health", "general-medicine", "wellness", "fibroid"] as const;
+export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
-export const SERVICES: {
-  slug: ServiceSlug;
-  title: string;
-  description: string;
-  image: string;
-  imagePosition?: string;
-}[] = [
-  {
-    slug: "womens-health",
-    title: "Women’s Health",
-    description:
-      "Personalized care supporting women through every stage of life, from routine health to specialized treatments.",
-    image: "/images/service-womens-health.webp",
-  },
-  {
-    slug: "mens-health",
-    title: "Men’s Health",
-    description:
-      "Comprehensive healthcare focused on prevention, wellness, and the unique health needs of men.",
-    image: "/images/service-mens-health.webp",
-  },
-  {
-    slug: "general-medicine",
-    title: "General Medicine",
-    description:
-      "Expert care for everyday health, preventive screenings, chronic conditions, and ongoing medical needs.",
-    image: "/images/service-general-medicine.webp",
-  },
-  {
-    slug: "wellness",
-    title: "Wellness",
-    description:
-      "A whole-person approach combining medical expertise, prevention, nutrition, and personalized wellbeing plans.",
-    image: "/images/service-wellness.webp",
-  },
-  {
-    slug: "fibroid",
-    title: "Fibroid Clinic",
-    description:
-      "Comprehensive assessment and treatment options for uterine fibroids.",
-    image: "/images/service-fibroid.webp",
-  },
-];
-
-/** Options for "What are you looking for?" in the appointment form. */
-export const SERVICE_OPTIONS = [
-  ...SERVICES.map((s) => ({ value: s.slug, label: s.title })),
-  // { value: "other", label: "Something else" },
-] as const;
-
-/** Footer Branches column, exactly as in Figma: a bold first line and a regular second line. */
-export const FOOTER_BRANCH_LINES = [
-  { title: "Al Wasl branch", text: "Dubai Healthcare City branch" },
-  { title: "Al Manara, Al Wasl Rd", text: "Al Razi Building 64, Block F," },
-  { title: "Dubai, UAE", text: "Dubai Healthcare City, Dubai, UAE" },
-] as const;
-
-/** Form "Preferred location" options: the bold lines of the footer Branches column in Figma. */
-export const LOCATION_OPTIONS = [
-  { value: "al-wasl-branch", label: "Al Wasl branch" },
-  { value: "al-manara-al-wasl-rd", label: "Al Manara, Al Wasl Rd" },
-  { value: "dubai-uae", label: "Dubai, UAE" },
-] as const;
-
-export const STATS = [
-  { value: 2, pad: 2, suffix: "", label: "Dubai Locations" },
-  { value: 14, pad: 0, suffix: "+", label: "Medical Specialists" },
-  { value: 4, pad: 2, suffix: "", label: "Core Care Areas" },
-  { value: 360, pad: 0, suffix: "°", label: "Patient-Centered Care" },
-] as const;
-
-export const SPECIALISTS = [
-  {
-    name: "Prof. Fadi Mirza",
-    title:
-      "Consultant Obstetrics & Gynecology, Consultant Maternal Fetal Medicine",
-    image: "/images/specialist-fadi-mirza.webp",
-  },
-  {
-    name: "Dr. Ahmad Fakih",
-    // refined: "and" -> "&" to match the other two cards
-    title:
-      "Consultant Obstetrics & Gynecology, Reproductive Medicine & Infertility",
-    image: "/images/specialist-ahmad-fakih.webp",
-  },
-  {
-    name: "Dr. Wael G. Lakkis",
-    title: "Consultant Obstetrics & Gynecology",
-    image: "/images/specialist-wael-lakkis.webp",
-  },
-] as const;
-
-export const ARTICLES = [
-  {
-    title: "Adult Circumcision: Why This Uncommon Topic Deserves Attention",
-    author: "Dr. Asheesh Kaul",
-    image: "/images/article-circumcision.webp",
-  },
-  {
-    title: "Know Your Numbers: A Man’s Guide to Fertility",
-    image: "/images/article-fertility.webp",
-  },
-  {
-    title:
-      "The Importance of Regular Check-ups: Preventive Measures for Long-Term Health",
-    image: "/images/article-checkups.webp",
-  },
-] as const;
-
-export const CARE_STEPS = [
-  {
-    icon: "/icons/step-listen.png",
-    title: "Understand your needs.",
-    text: "We begin by listening to your concerns, health goals, and individual needs.",
-  },
-  {
-    icon: "/icons/step-plan.png",
-    title: "Plan your care.",
-    text: "Together we agree on tests, treatment and timings that fit your life.",
-  },
-  {
-    icon: "/icons/step-protect.png",
-    title: "Stay supported.",
-    text: "We follow up after every visit, so your care continues between appointments.",
-  },
-] as const;
-
-export const CARE_CHIPS = [
-  "Understand your needs",
-  "Explore your options",
-  "Choose your care",
-  "Move forward with confidence",
-] as const;
-
-/** Sections, used by the menu panel and the search box. */
-export const NAV_LINKS = [
-  { label: "About JAC", href: "#welcome" },
-  { label: "Services", href: "#services" },
-  { label: "How we care", href: "#how-we-care" },
-  { label: "Specialists", href: "#specialists" },
-  { label: "Health insights", href: "#insights" },
-  { label: "Book an appointment", href: "#appointment" },
-  { label: "Contact", href: "#contact" },
-] as const;
-
-export type SearchItem = {
-  label: string;
-  group: string;
-  href: string;
-  keywords?: string;
+export const SERVICE_IMAGES: Record<ServiceSlug, string> = {
+  "womens-health": "/images/service-womens-health.webp",
+  "mens-health": "/images/service-mens-health.webp",
+  "general-medicine": "/images/service-general-medicine.webp",
+  wellness: "/images/service-wellness.webp",
+  fibroid: "/images/service-fibroid.webp",
 };
 
-export const SEARCH_INDEX: SearchItem[] = [
-  ...SERVICES.map((s) => ({
-    label: s.title,
-    group: "Service",
-    href: "#services",
-    keywords: s.description,
-  })),
-  ...SPECIALISTS.map((s) => ({
-    label: s.name,
-    group: "Specialist",
-    href: "#specialists",
-    keywords: s.title,
-  })),
-  ...ARTICLES.map((a) => ({
-    label: a.title,
-    group: "Article",
-    href: "#insights",
-  })),
-  // The same three locations as the footer Branches column and the form's location options.
-  ...FOOTER_BRANCH_LINES.map((l) => ({
-    label: l.title,
-    group: "Location",
-    href: "#contact",
-    keywords: l.text,
-  })),
-  {
-    label: "Book an appointment",
-    group: "Page",
-    href: "#appointment",
-    keywords: "booking consultation visit",
-  },
-  {
-    label: "Download brochure",
-    group: "Page",
-    href: CONTACT.brochureHref,
-    keywords: "pdf brochure",
-  },
-];
+/** Form "Preferred location" options: the bold lines of the footer Branches column in Figma. */
+export const LOCATION_VALUES = ["al-wasl-branch", "al-manara-al-wasl-rd", "dubai-uae"] as const;
+export type LocationValue = (typeof LOCATION_VALUES)[number];
+
+/** Numbers of the Welcome statistics; their labels are in the messages files (welcome.stats). */
+export const STATS = [
+  { value: 2, pad: 2, suffix: "" },
+  { value: 14, pad: 0, suffix: "+" },
+  { value: 4, pad: 2, suffix: "" },
+  { value: 360, pad: 0, suffix: "°" },
+] as const;
+
+/** Photos of the specialists, in the same order as specialists.items in the messages files. */
+export const SPECIALIST_IMAGES = [
+  "/images/specialist-fadi-mirza.webp",
+  "/images/specialist-ahmad-fakih.webp",
+  "/images/specialist-wael-lakkis.webp",
+] as const;
+
+/** Photos of the articles, in the same order as insights.items in the messages files. */
+export const ARTICLE_IMAGES = [
+  "/images/article-circumcision.webp",
+  "/images/article-fertility.webp",
+  "/images/article-checkups.webp",
+] as const;
+
+/** Icons of the three care steps, in the same order as care.steps in the messages files. */
+export const CARE_STEP_ICONS = ["/icons/step-listen.png", "/icons/step-plan.png", "/icons/step-protect.png"] as const;
+
+/** Sections, used by the menu panel; labels are in messages (nav.<key>). */
+export const NAV_LINKS = [
+  { key: "welcome", href: "#welcome" },
+  { key: "services", href: "#services" },
+  { key: "howWeCare", href: "#how-we-care" },
+  { key: "specialists", href: "#specialists" },
+  { key: "insights", href: "#insights" },
+  { key: "appointment", href: "#appointment" },
+  { key: "contact", href: "#contact" },
+] as const;
+
+export type SearchItem = { label: string; group: string; href: string; keywords?: string };

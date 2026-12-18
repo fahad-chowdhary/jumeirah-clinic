@@ -1,8 +1,15 @@
 import "server-only";
+import { brochureHref, dirOf, type Locale, localePath } from "@/i18n/config";
+import { format } from "@/i18n/format";
+import { getMessages } from "@/i18n/messages";
 
 /**
  * Email templates as plain HTML with inline styles and tables, the format email apps render
  * most reliably. Every value that came from the visitor is escaped before it goes into HTML.
+ *
+ * The three emails to people who booked (brochure, follow-up, thank-you) are written in the
+ * language of the site they used: their text is in src/messages/<locale>.json under "emails".
+ * Arabic emails are laid out right to left. Staff emails (password reset, invite) are in English.
  */
 
 const SAND = "#8f6f56";
@@ -13,29 +20,39 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-type LayoutOptions = { appUrl: string; preheader: string; body: string; footerNote?: string };
+type LayoutOptions = { appUrl: string; preheader: string; body: string; footerNote?: string; locale?: Locale };
 
-function layout({
-  appUrl,
-  preheader,
-  body,
-  footerNote = "You are receiving this because you requested an appointment on our website.",
-}: LayoutOptions): string {
+const PHONE_LINK = `<a href="tel:800522823" dir="ltr" style="color:${BLUE};white-space:nowrap;">800-522823</a>`;
+
+/**
+ * Dictionary text as HTML: escaped, with {strong}…{/strong} made bold and {name}-style placeholders
+ * filled with the given values. Values are HTML: escape anything that came from a visitor first.
+ */
+function rich(template: string, values: Record<string, string> = {}): string {
+  return format(escapeHtml(template).replaceAll("{strong}", "<strong>").replaceAll("{/strong}", "</strong>"), values);
+}
+
+function layout({ appUrl, preheader, body, footerNote, locale = "en" }: LayoutOptions): string {
+  const t = getMessages(locale).emails;
+  const rtl = dirOf(locale) === "rtl";
+  // Arabic: a font every email app has with good Arabic letters, and text aligned to the right.
+  const font = rtl ? "Tahoma,'Segoe UI',Arial,sans-serif" : "Helvetica,Arial,sans-serif";
+  const align = rtl ? "right" : "left";
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${locale}" dir="${dirOf(locale)}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jumeirah American Clinic</title></head>
-<body style="margin:0;padding:0;background:${CREAM};font-family:Helvetica,Arial,sans-serif;color:#1a1a1a;">
+<body style="margin:0;padding:0;background:${CREAM};font-family:${font};color:#1a1a1a;" dir="${dirOf(locale)}">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CREAM};padding:32px 12px;">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="${dirOf(locale)}" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;text-align:${align};">
 <tr><td style="padding:28px 32px 8px;">
 <img src="${appUrl}/email/logo-dark.png" width="220" height="47" alt="Jumeirah American Clinic" style="display:block;border:0;width:220px;height:auto;">
 </td></tr>
-<tr><td style="padding:16px 32px 32px;font-size:16px;line-height:1.6;">${body}</td></tr>
+<tr><td style="padding:16px 32px 32px;font-size:16px;line-height:${rtl ? "1.8" : "1.6"};">${body}</td></tr>
 <tr><td style="background:${BLUE};padding:20px 32px;color:#ffffff;font-size:13px;line-height:1.6;">
-Jumeirah American Clinic · Dubai, UAE · Call <a href="tel:800522823" style="color:#ffffff;white-space:nowrap;">800-522823</a><br>
-${footerNote}
+${escapeHtml(t.footer)} <a href="tel:800522823" dir="ltr" style="color:#ffffff;white-space:nowrap;">800-522823</a><br>
+${footerNote ?? escapeHtml(t.footerNote)}
 </td></tr>
 </table>
 </td></tr>
@@ -52,112 +69,113 @@ function button(href: string, label: string): string {
 }
 
 export type InitialEmailData = {
+  locale: Locale;
   appUrl: string;
   firstName: string;
   serviceLabel: string;
   locationLabel: string;
+  /** Preferred appointment, already formatted in the lead's language, e.g. "Sat, 20 Dec 2026, 2:30 PM". */
+  preferred?: string;
 };
 
+const heading = (text: string) => `<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">${text}</h1>`;
+const consultationUrl = (appUrl: string, locale: Locale) => `${appUrl}${localePath(locale, "/coming-soon?page=consultation")}`;
+
 /** Sent straight after the form is submitted: brochure link and a clear call to action. */
-export function initialEmail({ appUrl, firstName, serviceLabel, locationLabel }: InitialEmailData) {
-  const brochureUrl = `${appUrl}/brochure.pdf`;
-  const consultationUrl = `${appUrl}/coming-soon?page=consultation`;
+export function initialEmail({ locale, appUrl, firstName, serviceLabel, locationLabel, preferred }: InitialEmailData) {
+  const all = getMessages(locale).emails;
+  const t = all.initial;
+  const brochureUrl = `${appUrl}${brochureHref(locale)}`;
+  const bookUrl = consultationUrl(appUrl, locale);
   const name = escapeHtml(firstName);
-  const subject = "Your Jumeirah American Clinic brochure";
 
   const html = layout({
+    locale,
     appUrl,
-    preheader: "Thank you for your request. Here is our brochure and how to book your consultation.",
+    preheader: t.preheader,
     body: `
-<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Thank you, ${name}.</h1>
-<p style="margin:0 0 16px;">We have received your request for <strong>${escapeHtml(serviceLabel)}</strong>
-at <strong>${escapeHtml(locationLabel)}</strong>. A member of our care team will be in touch shortly.</p>
-<p style="margin:0 0 8px;">In the meantime, here is our clinic brochure:</p>
-<p style="margin:0;"><a href="${brochureUrl}" style="color:${BLUE};font-weight:bold;">Download the JAC brochure (PDF)</a></p>
-${button(consultationUrl, "Book a Consultation →")}
-<p style="margin:0;color:#555555;">Have a question? <strong>Just reply to this email</strong> and our team will get back to you.</p>`,
+${heading(rich(t.heading, { name }))}
+<p style="margin:0 0 16px;">${rich(t.received, {
+      service: `<strong>${escapeHtml(serviceLabel)}</strong>`,
+      location: `<strong>${escapeHtml(locationLabel)}</strong>`,
+    })}</p>
+${preferred ? `<p style="margin:0 0 16px;">${rich(t.preferred, { when: `<span style="white-space:nowrap;">${escapeHtml(preferred)}</span>` })}</p>` : ""}
+<p style="margin:0 0 8px;">${rich(t.brochureIntro)}</p>
+<p style="margin:0;"><a href="${brochureUrl}" style="color:${BLUE};font-weight:bold;">${rich(t.brochureLink)}</a></p>
+${button(bookUrl, rich(all.bookButton))}
+<p style="margin:0;color:#555555;">${rich(t.question)}</p>`,
   });
 
   const text = [
-    `Thank you, ${firstName}.`,
+    format(t.heading, { name: firstName }),
     "",
-    `We have received your request for ${serviceLabel} at ${locationLabel}. A member of our care team will be in touch shortly.`,
+    format(t.received, { service: serviceLabel, location: locationLabel }),
     "",
-    `Download our brochure: ${brochureUrl}`,
-    `Book a consultation: ${consultationUrl}`,
+    ...(preferred ? [format(t.textPreferred, { when: preferred }), ""] : []),
+    `${t.textBrochure} ${brochureUrl}`,
+    `${t.textBook} ${bookUrl}`,
     "",
-    "Have a question? Just reply to this email.",
+    t.textQuestion,
     "",
-    "Jumeirah American Clinic, Dubai, UAE. Call 800-522823.",
+    t.textFooter,
   ].join("\n");
 
-  return { subject, html, text };
+  return { subject: t.subject, html, text };
 }
 
-export type FollowUpEmailData = { appUrl: string; firstName: string; serviceLabel: string };
+export type FollowUpEmailData = { locale: Locale; appUrl: string; firstName: string; serviceLabel: string };
 
-/** Sent 30 minutes after the brochure email if the person has not replied. */
-export function followUpEmail({ appUrl, firstName, serviceLabel }: FollowUpEmailData) {
-  const consultationUrl = `${appUrl}/coming-soon?page=consultation`;
-  const name = escapeHtml(firstName);
-  const subject = "Can we help you book your visit?";
+/** Sent after the follow-up delay (Settings) if the person has not replied. */
+export function followUpEmail({ locale, appUrl, firstName, serviceLabel }: FollowUpEmailData) {
+  const all = getMessages(locale).emails;
+  const t = all.followUp;
+  const bookUrl = consultationUrl(appUrl, locale);
 
   const html = layout({
+    locale,
     appUrl,
-    preheader: "Our care team is ready to help you choose a time that suits you.",
+    preheader: t.preheader,
     body: `
-<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Hi ${name}, can we help?</h1>
-<p style="margin:0 0 16px;">We sent you our brochure a little earlier about <strong>${escapeHtml(serviceLabel)}</strong>.
-If you have any questions, or would like us to suggest a time for your consultation, we would be happy to help.</p>
-${button(consultationUrl, "Book a Consultation →")}
-<p style="margin:0;color:#555555;"><strong>Simply reply to this email</strong> with a good time to reach you, or call us on
-<a href="tel:800522823" style="color:${BLUE};white-space:nowrap;">800-522823</a>.</p>`,
+${heading(rich(t.heading, { name: escapeHtml(firstName) }))}
+<p style="margin:0 0 16px;">${rich(t.body, { service: `<strong>${escapeHtml(serviceLabel)}</strong>` })}</p>
+${button(bookUrl, rich(all.bookButton))}
+<p style="margin:0;color:#555555;">${rich(t.reply, { phone: PHONE_LINK })}</p>`,
   });
 
   const text = [
-    `Hi ${firstName}, can we help?`,
+    format(t.heading, { name: firstName }),
     "",
-    `We sent you our brochure a little earlier about ${serviceLabel}. If you have any questions, or would like us to suggest a time for your consultation, we would be happy to help.`,
+    format(t.body, { service: serviceLabel }),
     "",
-    `Book a consultation: ${consultationUrl}`,
+    `${t.textBook} ${bookUrl}`,
     "",
-    "Simply reply to this email with a good time to reach you, or call us on 800-522823.",
+    t.textReply,
     "",
-    "Jumeirah American Clinic, Dubai, UAE.",
+    t.textFooter,
   ].join("\n");
 
-  return { subject, html, text };
+  return { subject: t.subject, html, text };
 }
 
-export type ThankYouEmailData = { appUrl: string; firstName: string };
+export type ThankYouEmailData = { locale: Locale; appUrl: string; firstName: string };
 
 /** Sent once, when the first reply from the person arrives. */
-export function thankYouEmail({ appUrl, firstName }: ThankYouEmailData) {
-  const name = escapeHtml(firstName);
-  const subject = "Thank you for your reply";
+export function thankYouEmail({ locale, appUrl, firstName }: ThankYouEmailData) {
+  const t = getMessages(locale).emails.thankYou;
 
   const html = layout({
+    locale,
     appUrl,
-    preheader: "We have your message. A member of our care team will be in touch shortly.",
+    preheader: t.preheader,
     body: `
-<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:bold;">Thank you, ${name}.</h1>
-<p style="margin:0 0 16px;">We have received your reply and passed it to our care team. A coordinator will get back to you
-within one working day to help with your appointment.</p>
-<p style="margin:0;color:#555555;">If your question is urgent, please call us on
-<a href="tel:800522823" style="color:${BLUE};white-space:nowrap;">800-522823</a>.</p>`,
+${heading(rich(t.heading, { name: escapeHtml(firstName) }))}
+<p style="margin:0 0 16px;">${rich(t.body)}</p>
+<p style="margin:0;color:#555555;">${rich(t.urgent, { phone: PHONE_LINK })}</p>`,
   });
 
-  const text = [
-    `Thank you, ${firstName}.`,
-    "",
-    "We have received your reply and passed it to our care team. A coordinator will get back to you within one working day to help with your appointment.",
-    "",
-    "If your question is urgent, please call us on 800-522823.",
-    "",
-    "Jumeirah American Clinic, Dubai, UAE.",
-  ].join("\n");
+  const text = [format(t.heading, { name: firstName }), "", t.body, "", t.textUrgent, "", t.textFooter].join("\n");
 
-  return { subject, html, text };
+  return { subject: t.subject, html, text };
 }
 
 export type PasswordResetEmailData = { appUrl: string; name: string; resetUrl: string; minutes: number };

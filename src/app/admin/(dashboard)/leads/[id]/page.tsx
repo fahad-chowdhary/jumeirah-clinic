@@ -87,6 +87,7 @@ async function Lead({ params }: { params: PageProps<"/admin/leads/[id]">["params
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="space-y-5">
           <Details lead={lead} />
+          <Replies lead={lead} />
           <EmailJourney lead={lead} now={now} />
         </div>
 
@@ -118,6 +119,8 @@ function Details({ lead }: { lead: LeadDetail }) {
   const rows = [
     { label: "Service", value: lead.serviceLabel },
     { label: "Preferred location", value: lead.locationLabel },
+    { label: "Preferred appointment", value: lead.preferred ? `${lead.preferred} (Dubai time)` : "Not asked (older lead)" },
+    { label: "Website language", value: lead.locale === "ar" ? "Arabic (emails in Arabic)" : "English" },
     { label: "Consent to contact", value: lead.consent?.given ? `Given ${formatFullDateTime(lead.consent.at)}` : "No" },
   ];
   return (
@@ -144,6 +147,46 @@ function Details({ lead }: { lead: LeadDetail }) {
         <p className="mt-1 whitespace-pre-line break-words text-sm">{lead.message || <span className="text-black/55">No message</span>}</p>
       </div>
       </div>
+    </Card>
+  );
+}
+
+/** What the person wrote back to our emails, newest first. */
+function Replies({ lead }: { lead: LeadDetail }) {
+  const messages = lead.replyMessages;
+  if (!lead.reply?.receivedAt && messages.length === 0) return null;
+  return (
+    <Card
+      id="replies"
+      title="Replies"
+      description={`What ${lead.fullName.split(/\s+/)[0]} wrote back by email, newest first, without the quoted earlier emails`}
+    >
+      {messages.length === 0 ? (
+        // Replies recorded before their text was stored.
+        <p className="px-6 pb-6 text-sm text-black/65">The reply was recorded, but its text was not saved.</p>
+      ) : (
+        <ul className="space-y-3 px-6 pb-6">
+          {messages.map((message, index) => (
+            <li key={message.providerId ?? index} className="rounded-2xl bg-ivory p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-black/55">
+                <span className="min-w-0 font-medium text-black/70 [overflow-wrap:anywhere]">{message.subject || "(no subject)"}</span>
+                {message.receivedAt && <time dateTime={new Date(message.receivedAt).toISOString()}>{formatFullDateTime(message.receivedAt)}</time>}
+              </div>
+              {message.text ? (
+                // dir="auto": an Arabic reply reads right to left.
+                <p dir="auto" className="mt-2 whitespace-pre-line break-words text-sm">
+                  {message.text}
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-black/60">
+                  The text could not be read. Reading replies needs a Resend API key with full access (<code className="rounded bg-black/5 px-1">RESEND_INBOUND_API_KEY</code>).
+                  The reply itself was recorded.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

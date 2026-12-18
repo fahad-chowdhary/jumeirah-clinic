@@ -22,8 +22,9 @@ export function CountUp({ to, pad = 0, suffix = "", duration = 1.6 }: CountUpPro
 
   const shown = reduce && inView ? to : value;
 
+  // dir="ltr": numbers like "14+" keep their order on the Arabic page too.
   return (
-    <span ref={ref}>
+    <span ref={ref} dir="ltr">
       <span aria-hidden="true">
         {format(shown, pad)}
         {suffix}

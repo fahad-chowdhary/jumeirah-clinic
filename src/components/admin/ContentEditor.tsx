@@ -2,27 +2,50 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { upload } from "@vercel/blob/client";
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImageIcon, LoaderCircle, Lock, Plus, RotateCcw, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImageIcon, Languages, LoaderCircle, Lock, Plus, RotateCcw, Trash2, UploadCloud, X } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useEffect, useId, useMemo, useState } from "react";
 import { deleteUploadAction, registerUploadAction, saveContentAction } from "@/app/admin/actions";
 import { IMAGE_LIBRARY } from "@/data/imageLibrary";
-import { type ContentItem, type SectionContent, type SectionKey, SECTIONS } from "@/lib/siteContent";
+import { type ContentItem, missingArabic, type SectionContent, type SectionKey, SECTIONS } from "@/lib/siteContent";
 import { UPLOAD_HINT, UPLOAD_MAX_BYTES, UPLOAD_TYPES, uploadPathFor } from "@/lib/uploads";
 import { FormMessage } from "./ui";
 
 type Field = { label: string; max: number; multiline?: boolean; optional?: boolean; readOnly?: boolean; hint?: string };
 
-/** A text input with a live character count, styled like the rest of the dashboard. */
-function TextInput({ field, value, onChange }: { field: Field; value: string; onChange: (value: string) => void }) {
+type EditLang = "en" | "ar";
+type TextKey = "title" | "text" | "author";
+
+/**
+ * A text input with a live character count, styled like the rest of the dashboard.
+ * In the Arabic tab it types right to left and shows the English text as a placeholder, so the
+ * translator always sees what they are translating.
+ */
+function TextInput({
+  field,
+  value,
+  onChange,
+  lang = "en",
+  english,
+}: {
+  field: Field;
+  value: string;
+  onChange: (value: string) => void;
+  lang?: EditLang;
+  /** Arabic tab: the English text of the same field. */
+  english?: string;
+}) {
   const id = useId();
   const over = value.length > field.max;
+  const arabic = lang === "ar";
+  const fallback = arabic && !value.trim() && Boolean(english?.trim());
   if (field.readOnly) {
     return (
       <div>
         <p className="mb-1.5 text-sm font-medium">{field.label}</p>
         <p className="flex items-center gap-2 rounded-full bg-black/[0.04] px-4 py-2.5 text-sm">
-          <Lock aria-hidden="true" className="size-3.5 shrink-0 text-black/45" /> {value}
+          <Lock aria-hidden="true" className="size-3.5 shrink-0 text-black/45" />
+          <span lang={lang} dir={arabic ? "rtl" : undefined}>{value}</span>
         </p>
         {field.hint && <p className="mt-1 text-xs text-black/50">{field.hint}</p>}
       </div>
@@ -34,12 +57,13 @@ function TextInput({ field, value, onChange }: { field: Field; value: string; on
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
     "aria-invalid": over || undefined,
     "aria-describedby": `${id}-count`,
+    ...(arabic ? { lang: "ar", dir: "rtl" as const, placeholder: english } : {}),
   };
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-medium">
-          {field.label} {field.optional && <span className="font-normal text-black/50">(optional)</span>}
+          {field.label} {field.optional && !arabic && <span className="font-normal text-black/50">(optional)</span>}
         </label>
         <span id={`${id}-count`} className={`text-xs tabular-nums ${over ? "font-semibold text-error" : "text-black/45"}`}>
           {value.length}/{field.max}
@@ -50,7 +74,11 @@ function TextInput({ field, value, onChange }: { field: Field; value: string; on
       ) : (
         <input {...shared} className="field field-sm bg-white" />
       )}
-      {field.hint && <p className="mt-1 text-xs text-black/50">{field.hint}</p>}
+      {fallback ? (
+        <p className="mt-1 text-xs font-medium text-[#8a4b08]">Empty: the Arabic page shows the English text.</p>
+      ) : (
+        field.hint && !arabic && <p className="mt-1 text-xs text-black/50">{field.hint}</p>
+      )}
     </div>
   );
 }
@@ -254,6 +282,14 @@ function ImagePicker({ value, aspect, label, onChange, uploads, setUploads, uplo
   );
 }
 
+function MissingBadge({ count }: { count: number }) {
+  return (
+    <span className="rounded-full bg-[#fdf3e1] px-2 py-0.5 text-xs font-medium text-[#8a4b08]">
+      Arabic missing{count > 1 ? ` (${count})` : ""}
+    </span>
+  );
+}
+
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
 const snapshot = (content: SectionContent) => JSON.stringify(content);
 
@@ -280,6 +316,7 @@ export function ContentEditor({
   const [content, setContent] = useState(initial);
   const [baseline, setBaseline] = useState(() => snapshot(initial));
   const [isEdited, setIsEdited] = useState(edited);
+  const [lang, setLang] = useState<EditLang>("en");
   const dirty = useMemo(() => snapshot(content) !== baseline, [content, baseline]);
 
   const [state, formAction, pending] = useActionState(async (prev: Awaited<ReturnType<typeof saveContentAction>>, formData: FormData) => {
@@ -305,7 +342,18 @@ export function ContentEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const setHeader = (key: "eyebrow" | "heading" | "intro", value: string) => setContent((c) => ({ ...c, [key]: value }));
+  // Text edits go to the English fields or to their Arabic versions (`ar`), depending on the tab.
+  const headerValue = (key: "eyebrow" | "heading" | "intro") => (lang === "en" ? content[key] : content.ar?.[key]) ?? "";
+  const setHeader = (key: "eyebrow" | "heading" | "intro", value: string) =>
+    setContent((c) => (lang === "en" ? { ...c, [key]: value } : { ...c, ar: { ...c.ar, [key]: value } }));
+  const itemValue = (item: ContentItem, key: TextKey) => (lang === "en" ? item[key] : item.ar?.[key]) ?? "";
+  const setItemText = (index: number, key: TextKey, value: string) =>
+    setContent((c) => ({
+      ...c,
+      items: c.items.map((item, i) =>
+        i !== index ? item : lang === "en" ? { ...item, [key]: value } : { ...item, ar: { ...item.ar, [key]: value } },
+      ),
+    }));
   const setItem = (index: number, patch: Partial<ContentItem>) =>
     setContent((c) => ({ ...c, items: c.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
   const move = (index: number, by: -1 | 1) =>
@@ -319,11 +367,16 @@ export function ContentEditor({
   const add = () =>
     setContent((c) => ({
       ...c,
-      items: [...c.items, { id: newId(sectionKey), title: "", text: def.fields.text ? "" : undefined, image: def.defaults.items[0].image, visible: true }],
+      items: [
+        ...c.items,
+        { id: newId(sectionKey), title: "", text: def.fields.text ? "" : undefined, image: def.defaults.items[0].image, visible: true, ar: {} },
+      ],
     }));
 
   const visibleCount = content.items.filter((item) => item.visible).length;
   const inUse = useMemo(() => new Set(content.items.map((item) => item.image)), [content.items]);
+  const missing = useMemo(() => missingArabic(def, content), [def, content]);
+  const arabicTab = lang === "ar";
 
   return (
     <form action={formAction} className="mt-8 pb-28" noValidate>
@@ -332,14 +385,54 @@ export function ContentEditor({
 
       {def.note && <p className="mb-5 rounded-2xl border border-[#ece6dc] bg-ivory p-4 text-sm text-black/70">{def.note}</p>}
 
+      {/* Language of the text being edited. Images, order and hidden cards are shared. */}
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Language to edit" className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-[#ece6dc]">
+          {(["en", "ar"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={lang === value}
+              onClick={() => setLang(value)}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+                lang === value ? "bg-sand-deep text-white" : "text-black/70 hover:bg-cream"
+              }`}
+            >
+              {value === "en" ? "English" : <span lang="ar">العربية</span>}
+              {value === "ar" && missing.total > 0 && (
+                <span className={`rounded-full px-2 py-0.5 text-xs ${lang === "ar" ? "bg-white/20" : "bg-[#fdf3e1] text-[#8a4b08]"}`}>
+                  {missing.total} missing
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <p className="flex items-center gap-1.5 text-sm text-black/60">
+          <Languages aria-hidden="true" className="size-4 shrink-0" />
+          {arabicTab
+            ? "Editing the Arabic page. Empty fields show the English text there. Images, order and visibility are shared."
+            : "Editing the English page. Switch to العربية for the Arabic text."}
+        </p>
+      </div>
+
       <div className="grid items-start gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <section aria-labelledby="heading-fields" className="admin-card space-y-4 p-6 xl:sticky xl:top-8">
-          <h2 id="heading-fields" className="font-heading text-lg font-bold">
+          <h2 id="heading-fields" className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold">
             Section heading
+            {arabicTab && missing.header > 0 && <MissingBadge count={missing.header} />}
           </h2>
-          <TextInput field={def.header.eyebrow} value={content.eyebrow} onChange={(v) => setHeader("eyebrow", v)} />
-          <TextInput field={{ ...def.header.heading, multiline: true }} value={content.heading} onChange={(v) => setHeader("heading", v)} />
-          {def.header.intro && <TextInput field={def.header.intro} value={content.intro ?? ""} onChange={(v) => setHeader("intro", v)} />}
+          <TextInput lang={lang} english={content.eyebrow} field={def.header.eyebrow} value={headerValue("eyebrow")} onChange={(v) => setHeader("eyebrow", v)} />
+          <TextInput
+            lang={lang}
+            english={content.heading}
+            field={{ ...def.header.heading, multiline: true }}
+            value={headerValue("heading")}
+            onChange={(v) => setHeader("heading", v)}
+          />
+          {def.header.intro && (
+            <TextInput lang={lang} english={content.intro} field={def.header.intro} value={headerValue("intro")} onChange={(v) => setHeader("intro", v)} />
+          )}
         </section>
 
         <section aria-labelledby="cards" className="min-w-0">
@@ -376,6 +469,7 @@ export function ContentEditor({
                       {sectionKey === "insights" && index === 0 && item.visible && (
                         <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-medium text-sand-deeper">Featured</span>
                       )}
+                      {missing.items[item.id] && <MissingBadge count={missing.items[item.id]} />}
                     </p>
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={`Move ${name} up`} className="grid size-9 place-items-center rounded-full hover:bg-cream disabled:opacity-30">
@@ -415,10 +509,12 @@ export function ContentEditor({
                       <p className="mt-1.5 text-xs text-black/50">{def.image.hint}</p>
                     </div>
                     <div className="space-y-3">
-                      <TextInput field={def.fields.title} value={item.title} onChange={(title) => setItem(index, { title })} />
-                      {def.fields.text && <TextInput field={def.fields.text} value={item.text ?? ""} onChange={(text) => setItem(index, { text })} />}
+                      <TextInput lang={lang} english={item.title} field={def.fields.title} value={itemValue(item, "title")} onChange={(v) => setItemText(index, "title", v)} />
+                      {def.fields.text && (
+                        <TextInput lang={lang} english={item.text} field={def.fields.text} value={itemValue(item, "text")} onChange={(v) => setItemText(index, "text", v)} />
+                      )}
                       {def.fields.author && (
-                        <TextInput field={def.fields.author} value={item.author ?? ""} onChange={(author) => setItem(index, { author })} />
+                        <TextInput lang={lang} english={item.author} field={def.fields.author} value={itemValue(item, "author")} onChange={(v) => setItemText(index, "author", v)} />
                       )}
                     </div>
                   </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { Download, Phone, X } from "lucide-react";
+import { Download, Languages, Phone, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Arrow } from "@/components/ui/Arrow";
 import { CONTACT, NAV_LINKS } from "@/data/content";
+import { useI18n } from "@/i18n/client";
+import { brochureHref, LOCALE_COOKIE, otherLocale } from "@/i18n/config";
 import { RegionSelect } from "./RegionSelect";
 import { SearchBox } from "./SearchBox";
 
@@ -19,7 +21,34 @@ function MenuIcon() {
   );
 }
 
+/**
+ * Link to the same page in the other language. It remembers the choice (the proxy reads the cookie
+ * when someone opens "/") and keeps the section the visitor is looking at.
+ */
+function LanguageSwitch() {
+  const { locale, t } = useI18n();
+  const target = otherLocale(locale);
+  return (
+    <a
+      href={`/${target}`}
+      hrefLang={target}
+      lang={target}
+      aria-label={t.language.switchLabel}
+      onClick={(event) => {
+        document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
+        event.currentTarget.href = `/${target}${window.location.hash}`;
+      }}
+      className="grid size-12 shrink-0 place-items-center rounded-full border border-black font-body text-base font-semibold transition-colors hover:bg-cream sm:flex sm:w-auto sm:gap-2 sm:px-4 lg:h-[55px]"
+    >
+      <Languages aria-hidden="true" className="hidden size-[18px] sm:block" />
+      <span className="sm:hidden">{t.language.switchShort}</span>
+      <span className="hidden sm:inline">{t.language.switchTo}</span>
+    </a>
+  );
+}
+
 export function Header() {
+  const { t } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -44,10 +73,10 @@ export function Header() {
               : "h-[72px] lg:h-24"
           }`}
         >
-          <a href="#top" className="shrink-0 rounded-md" aria-label="Jumeirah American Clinic, back to top">
+          <a href="#top" className="shrink-0 rounded-md" aria-label={t.header.logoLink}>
             <Image
               src="/icons/logo-dark.svg"
-              alt="Jumeirah American Clinic, Quality Care and Innovation Redefined"
+              alt={t.header.logoAlt}
               width={287}
               height={61}
               preload
@@ -59,15 +88,16 @@ export function Header() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Region selector and search: in the bar on desktop, inside the menu panel on smaller screens */}
-            <div className="hidden h-[50px] w-[355px] items-center rounded-full border border-black pl-3 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:flex">
+            <div className="hidden h-[50px] w-[355px] items-center rounded-full border border-black ps-3 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:flex">
               <RegionSelect />
               <span aria-hidden="true" className="mx-1.5 h-8 w-px bg-black" />
-              <SearchBox className="h-full flex-1" inputClassName="pl-8" />
+              <SearchBox className="h-full flex-1" inputClassName="ps-8" />
             </div>
 
+            <LanguageSwitch />
             <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
               <Dialog.Trigger
-                aria-label="Open menu"
+                aria-label={t.header.openMenu}
                 className="grid size-12 shrink-0 place-items-center rounded-full border border-black transition-colors hover:bg-cream data-[state=open]:bg-cream lg:size-[55px]"
               >
                 <MenuIcon />
@@ -76,7 +106,7 @@ export function Header() {
             </Dialog.Root>
 
             <a href="#contact" className="btn btn-sand group hidden w-[168px] sm:inline-flex">
-              Contact us
+              {t.header.contactUs}
             </a>
           </div>
         </div>
@@ -86,17 +116,18 @@ export function Header() {
 }
 
 function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
+  const { locale, t } = useI18n();
   return (
     <Dialog.Portal>
       <Dialog.Overlay className="overlay-fade fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px]" />
       <Dialog.Content
         aria-describedby={undefined}
-        className="sheet-slide fixed inset-y-0 right-0 z-[80] flex w-full max-w-[26rem] flex-col overflow-y-auto bg-white px-6 pb-8 pt-5 shadow-2xl sm:px-8"
+        className="sheet-slide fixed inset-y-0 end-0 z-[80] flex w-full max-w-[26rem] flex-col overflow-y-auto bg-white px-6 pb-8 pt-5 shadow-2xl sm:px-8"
       >
         <div className="flex items-center justify-between">
-          <Dialog.Title className="t-eyebrow text-sand-deep">Menu</Dialog.Title>
+          <Dialog.Title className="t-eyebrow text-sand-deep">{t.header.menu}</Dialog.Title>
           <Dialog.Close
-            aria-label="Close menu"
+            aria-label={t.header.closeMenu}
             className="grid size-12 place-items-center rounded-full border border-black transition-colors hover:bg-cream"
           >
             <X aria-hidden="true" className="size-5" />
@@ -104,13 +135,13 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
         </div>
 
         {/* On phones and tablets the region and search move here from the header bar */}
-        <div className="mt-6 flex h-[50px] items-center rounded-full border border-black pl-2 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:hidden">
+        <div className="mt-6 flex h-[50px] items-center rounded-full border border-black ps-2 transition-[border-color,box-shadow] has-[input:focus]:border-blue has-[input:focus]:shadow-[0_0_0_3px_rgb(74_115_150/0.18)] lg:hidden">
           <RegionSelect />
           <span aria-hidden="true" className="mx-1 h-8 w-px bg-black" />
           <SearchBox className="h-full flex-1" onNavigate={onNavigate} />
         </div>
 
-        <nav aria-label="Main" className="mt-6">
+        <nav aria-label={t.header.mainNav} className="mt-6">
           <ul className="divide-y divide-black/10 border-y border-black/10">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
@@ -119,7 +150,7 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
                   onClick={onNavigate}
                   className="group flex min-h-14 items-center justify-between py-3 font-heading text-[1.375rem] font-medium text-black transition-colors hover:text-blue"
                 >
-                  {link.label}
+                  {t.nav[link.key]}
                   <Arrow className="text-sand-deep" />
                 </a>
               </li>
@@ -129,21 +160,21 @@ function MenuPanel({ onNavigate }: { onNavigate: () => void }) {
 
         <div className="mt-auto space-y-3 pt-8">
           <a href="#appointment" onClick={onNavigate} className="btn btn-sand group w-full">
-            Book an Appointment <Arrow />
+            {t.common.bookAppointment} <Arrow />
           </a>
           <div className="grid grid-cols-2 gap-3">
             <a
               href={CONTACT.phoneHref}
               className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/15 font-medium hover:bg-cream"
             >
-              <Phone aria-hidden="true" className="size-4" /> {CONTACT.phoneDisplay}
+              <Phone aria-hidden="true" className="size-4" /> <span dir="ltr">{CONTACT.phoneDisplay}</span>
             </a>
             <a
-              href={CONTACT.brochureHref}
+              href={brochureHref(locale)}
               download
               className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/15 font-medium hover:bg-cream"
             >
-              <Download aria-hidden="true" className="size-4" /> Brochure
+              <Download aria-hidden="true" className="size-4" /> {t.header.brochure}
             </a>
           </div>
         </div>

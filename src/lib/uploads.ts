@@ -20,3 +20,15 @@ export function uploadPathFor(fileName: string, type: string): string {
 }
 
 export const UPLOAD_PATH_PATTERN = /^content\/[a-z0-9-]{1,40}\.(jpg|png|webp|avif)$/;
+
+/** The clinic brochure (Website content → Brochure). */
+export const BROCHURE_TYPE = "application/pdf";
+export const BROCHURE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+export const BROCHURE_FOLDER = "brochure/";
+export const BROCHURE_PATH_PATTERN = /^brochure\/[a-z0-9-]{1,40}\.pdf$/;
+/** Built by scripts/make-brochure.mjs, one per language; used until an admin uploads another. */
+export const DEFAULT_BROCHURES = { en: "/files/jac-brochure.pdf", ar: "/files/jac-brochure-ar.pdf" } as const;
+
+export function brochurePathFor(fileName: string): string {
+  return uploadPathFor(fileName, "image/jpeg").replace(UPLOAD_FOLDER, BROCHURE_FOLDER).replace(/\.jpg$/, ".pdf");
+}

@@ -20,7 +20,7 @@ export default function SettingsPage() {
   );
 }
 
-const FIELD_LABELS: Record<string, string> = { followUpDelayMinutes: "Follow-up delay" };
+const FIELD_LABELS: Record<string, string> = { followUpDelayMinutes: "Follow-up delay", brochure: "Brochure" };
 const describe = (field: string, value: unknown) => (field === "followUpDelayMinutes" ? `${value} min` : String(value));
 
 async function Settings() {

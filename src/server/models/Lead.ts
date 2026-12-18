@@ -1,4 +1,5 @@
 import "server-only";
+import { LOCALES } from "@/i18n/config";
 import { type InferSchemaType, model, models, type Model, Schema } from "mongoose";
 
 /** Delivery state of one email. "sending" is a claim: only the request that set it may send. */
@@ -34,6 +35,16 @@ const leadSchema = new Schema(
     service: { type: String, required: true },
     location: { type: String, required: true },
     message: { type: String, default: "" },
+    /**
+     * Preferred appointment, in clinic time (Dubai): "YYYY-MM-DD" and "HH:MM" (10:00 to 19:00).
+     * preferredAt is the same moment as a Date, for sorting. A later submission replaces it.
+     * Missing on leads created before the form asked for it.
+     */
+    preferredDate: String,
+    preferredTime: String,
+    preferredAt: Date,
+    /** Language of the website when the form was sent ("en" or "ar"); every email to this person uses it. */
+    locale: { type: String, enum: LOCALES, default: "en" },
     consent: { given: { type: Boolean, required: true }, at: { type: Date, required: true } },
     submissions: { type: Number, default: 1 },
 
@@ -61,9 +72,22 @@ const leadSchema = new Schema(
       lastError: String,
     },
 
-    /** The first reply. Later replies are only noted in the activity history. */
+    /** The first reply: it cancels the follow-up and triggers the thank-you email. */
     reply: { receivedAt: Date, from: String, subject: String, providerId: String },
     replies: { type: Number, default: 0 },
+    /**
+     * Every reply's text (the latest 20), without the quoted earlier emails. text is null when it
+     * could not be read (the Resend key cannot read received emails, or Resend was unreachable).
+     */
+    replyMessages: {
+      type: [
+        new Schema(
+          { receivedAt: Date, from: String, subject: String, text: { type: String, default: null }, providerId: String },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
 
     activity: { type: [activitySchema], default: [] },
   },

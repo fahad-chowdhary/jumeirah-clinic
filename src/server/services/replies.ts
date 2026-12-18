@@ -1,6 +1,8 @@
 import "server-only";
+import { isLocale } from "@/i18n/config";
 import { connectDb } from "../db";
 import { sendEmail } from "../email/send";
+import { fetchReplyText } from "../email/replyText";
 import { thankYouEmail } from "../email/templates";
 import { appUrl } from "../env";
 import { activity, Lead } from "../models/Lead";
@@ -50,6 +52,19 @@ export async function handleReply(email: InboundEmail): Promise<ReplyOutcome> {
     return "unmatched";
   }
 
+  // What they wrote. Never blocks the reply itself: without the text it is still recorded.
+  const { text, error: textError } = await fetchReplyText(email.providerId);
+  if (textError) console.warn(`[replies] Reply text unavailable (${email.providerId}): ${textError}`);
+  const message = {
+    receivedAt: email.receivedAt,
+    from: bareAddress(email.from),
+    subject: email.subject.slice(0, 300),
+    text,
+    providerId: email.providerId,
+  };
+  const quote = (text ?? email.subject).replace(/\s+/g, " ").slice(0, 120);
+  const keepLatest = { $each: [message], $slice: -20 };
+
   const first = await Lead.findOneAndUpdate(
     { _id: lead._id, "reply.receivedAt": null },
     {
@@ -62,7 +77,7 @@ export async function handleReply(email: InboundEmail): Promise<ReplyOutcome> {
         },
       },
       $inc: { replies: 1 },
-      $push: { activity: activity("reply_received", `Reply received: "${email.subject.slice(0, 120)}"`, email.receivedAt) },
+      $push: { replyMessages: keepLatest, activity: activity("reply_received", `Reply received: "${quote}"`, email.receivedAt) },
     },
     { returnDocument: "after" },
   );
@@ -73,7 +88,7 @@ export async function handleReply(email: InboundEmail): Promise<ReplyOutcome> {
       { _id: lead._id },
       {
         $inc: { replies: 1 },
-        $push: { activity: activity("reply_received", `Another reply: "${email.subject.slice(0, 120)}"`, email.receivedAt) },
+        $push: { replyMessages: keepLatest, activity: activity("reply_received", `Another reply: "${quote}"`, email.receivedAt) },
       },
     );
     return "repeat_reply";
@@ -112,7 +127,11 @@ export async function sendThankYou(leadId: string): Promise<boolean> {
   );
   if (!claimed) return false;
 
-  const email = thankYouEmail({ appUrl: appUrl(), firstName: firstNameOf(claimed.fullName) });
+  const email = thankYouEmail({
+    locale: isLocale(claimed.locale) ? claimed.locale : "en",
+    appUrl: appUrl(),
+    firstName: firstNameOf(claimed.fullName),
+  });
   try {
     const { id } = await sendEmail({
       to: claimed.email,
