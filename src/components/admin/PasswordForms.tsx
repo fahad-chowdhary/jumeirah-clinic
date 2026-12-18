@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 import Link from "next/link";
 import { useActionState } from "react";
 import { forgotPasswordAction, resetPasswordAction } from "@/app/admin/actions";
@@ -73,13 +74,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <label htmlFor="password" className="t-label mb-1.5 block font-medium">
           New password
         </label>
-        <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required className="field" />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={12} required />
       </div>
       <div>
         <label htmlFor="confirm" className="t-label mb-1.5 block font-medium">
           Confirm new password
         </label>
-        <input id="confirm" name="confirm" type="password" autoComplete="new-password" required className="field" />
+        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required />
       </div>
       <Message state={state} />
       <Submit pending={pending} idle="Save new password" busy="Saving…" />

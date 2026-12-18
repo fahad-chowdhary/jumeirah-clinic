@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert, LoaderCircle } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 import Link from "next/link";
 import { useActionState } from "react";
 import { loginAction } from "@/app/admin/actions";
@@ -36,7 +37,7 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
 
       <p role="alert" aria-live="assertive" className="min-h-6 text-sm text-error">
